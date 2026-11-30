@@ -256,7 +256,34 @@ table.info .photo { width: 24mm; height: 31mm; margin: 0 auto; }
 }
 .school-chip .emblem { width: 6.5mm; height: 6.5mm; }
 
+/* 学校正式版：照着西浦的示例简历。校徽和中英文校名居中，一道横线，“简历”二字，再是基本信息 */
+.head-official .cv-head { display: block; margin-bottom: 1mm; text-align: center; }
+.lockup-row { padding-bottom: 3mm; border-bottom: 0.35mm solid #111; }
+.lockup { display: inline-flex; align-items: center; gap: 3mm; }
+.lockup .emblem { width: 17mm; height: 17mm; }
+.lockup-names { text-align: left; color: var(--accent); }
+.lockup-names b { display: block; font-family: "Segoe UI", Arial, sans-serif; font-size: 12.5pt; letter-spacing: 0.2pt; line-height: 1.3; }
+.lockup-names span { display: block; font-family: "STKaiti", "KaiTi", "SimSun", serif; font-size: 20pt; font-weight: 700; letter-spacing: 4pt; line-height: 1.25; }
+.head-official .doc-title { margin: 4mm 0 1mm; font-family: "SimHei", "Microsoft YaHei", sans-serif; font-size: 19pt; font-weight: 700; letter-spacing: 10pt; color: #111; }
+.lang-en.head-official .doc-title { font-family: "Times New Roman", Georgia, serif; font-size: 16pt; letter-spacing: 2pt; text-transform: uppercase; }
+.basics { display: flex; align-items: flex-start; justify-content: space-between; gap: 6mm; }
+.basics .pairs { flex: 1; grid-template-columns: 19mm 1fr; gap: 0.4mm 3mm; }
+.basics dt { position: relative; padding-right: 3mm; font-weight: 400; text-align-last: justify; }
+.basics dt::after { content: "："; position: absolute; right: -1mm; }
+.lang-en .basics .pairs { grid-template-columns: 26mm 1fr; }
+.lang-en .basics dt { text-align-last: auto; }
+.lang-en .basics dt::after { content: ":"; right: 1mm; }
+.basics .photo { width: 24mm; height: 32mm; }
+/* 栏目标题：黑色、字间距拉开、文字下面一道下划线 */
+.h-underline-text .sec h2 { margin-bottom: 1.6mm; color: #111; font-family: "SimHei", "Microsoft YaHei", sans-serif; font-size: 11.5pt; letter-spacing: 3pt; }
+.h-underline-text .sec h2 span { padding-bottom: 0.3mm; border-bottom: 0.45mm solid #111; }
+.h-underline-text.lang-en .sec h2 { font-family: "Times New Roman", Georgia, serif; font-size: 10.8pt; letter-spacing: 1pt; text-transform: uppercase; }
+
 /* ------------------------------------------------------------------ 版式 */
+/* 时间单独一列（不画线和圆点），像学校发的正式简历 */
+.layout-datecol .entry { display: grid; grid-template-columns: 29mm 1fr; column-gap: 3mm; }
+.layout-datecol .e-when { display: block; color: #111; font-family: Arial, "Microsoft YaHei", sans-serif; font-size: 8.8pt; font-weight: 700; }
+.layout-datecol .e-date { display: none; }
 /* 时间轴：时间单独一列，圆点连成竖线 */
 .layout-timeline .entry { display: grid; grid-template-columns: 26mm 1fr; column-gap: 3mm; margin-bottom: 0; }
 .layout-timeline .e-when { display: block; padding-top: 0.2mm; font-size: 8.8pt; color: #555; }
@@ -340,6 +367,13 @@ table.info .photo { width: 24mm; height: 31mm; margin: 0 auto; }
 .tpl-j09 .cv-head { padding-bottom: 3mm; border-bottom: 0.35mm solid #e3e9e9; }
 .tpl-j10 .main .sec:first-child { margin-top: 0; }
 .tpl-s07 .main .sec:first-child { margin-top: 0; }
+.tpl-s04 { padding-top: 11mm; font-size: 9.4pt; line-height: 1.48; }
+.tpl-s04 .sec { margin-top: 2.6mm; }
+.tpl-s04.lang-en { font-size: 9pt; }
+.tpl-s04 .lockup .emblem { width: 15mm; height: 15mm; }
+.tpl-s04 .lockup-names span { font-size: 18pt; }
+.tpl-s04 .lockup-row { padding-bottom: 2.4mm; }
+.tpl-s04 .doc-title { margin: 3mm 0 0; font-size: 17pt; }
 .tpl-s05 .who h1 { font-variant: small-caps; }
 .tpl-s05 .e-date, .tpl-s05 .e-sub { font-style: italic; }
 .tpl-s08 .who h1 { font-size: 18pt; }

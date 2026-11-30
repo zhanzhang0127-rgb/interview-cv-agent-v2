@@ -42,9 +42,27 @@ def test_gallery_for_study_has_school_and_language(client):
     assert "/preview/s01?purpose=study&amp;school=pku&amp;lang=en&amp;photo=1" in page
 
 
-def test_home_goes_to_the_gallery(client):
-    response = client.get("/")
-    assert response.status_code == 302 and response.headers["Location"].endswith("/templates")
+def test_home_has_three_ways_in_and_only_create_works_now(client):
+    page = client.get("/").get_data(as_text=True)
+    for title in ("我已经有简历", "我还没有简历", "现在直接创建"):
+        assert title in page
+    assert page.count('class="entry ready"') == 1  # only 现在直接创建 is built
+    assert page.count("还在做") == 2
+    assert 'href="/templates"' in page
+
+
+def test_gallery_leads_back_home_and_shows_the_steps(client):
+    page = client.get("/templates?purpose=study").get_data(as_text=True)
+    assert 'href="/">← 返回首页' in page
+    assert "选模板" in page and "填写" in page and "下载" in page
+
+
+@pytest.mark.parametrize("lang, title, basics", [("zh", "简　历", "基本信息"), ("en", "Curriculum Vitae", "Personal Details")])
+def test_official_school_template_follows_the_xjtlu_sample(client, lang, title, basics):
+    page = client.get("/preview/s04?school=xjtlu&lang=%s" % lang).get_data(as_text=True)
+    assert "head-official" in page and "layout-datecol" in page
+    assert title in page and basics in page
+    assert "Xi&#39;an Jiaotong-Liverpool University" in page and "西交利物浦大学" in page
 
 
 @pytest.mark.parametrize("template_id", JOB)

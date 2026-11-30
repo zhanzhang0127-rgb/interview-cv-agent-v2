@@ -80,10 +80,10 @@ TEMPLATES = [
      "desc": "整条学校颜色的顶栏，放白色校徽和校名，下面是名字和联系方式。",
      "ref": "常见的高校简历版式",
      "header": "school-band", "heading": "underline", "layout": "single", "deco": [], "font": "sans"},
-    {"id": "s04", "purpose": "study", "name": "信纸抬头",
-     "desc": "像学校的信纸：左边校徽校名，右边名字和联系方式，下面一道双线。",
-     "ref": "参考：学校信纸和公文的抬头",
-     "header": "letterhead", "heading": "caps", "layout": "single", "deco": [], "font": "serif"},
+    {"id": "s04", "purpose": "study", "name": "学校正式版",
+     "desc": "抬头居中放校徽和中英文校名，下面写“简历”二字；栏目标题加下划线，时间单独一列，像学校发的正式简历。",
+     "ref": "照着：西交利物浦大学的示例简历",
+     "header": "official", "heading": "underline-text", "layout": "datecol", "deco": [], "font": "serif"},
     {"id": "s05", "purpose": "study", "name": "英文学术",
      "desc": "名字居中，栏目标题全大写加横线，日期靠右，留学申请常用。",
      "ref": "照着：超级简历「留学申请研究生简历模板」",
@@ -114,9 +114,11 @@ _BY_ID = {item["id"]: item for item in TEMPLATES}
 
 LABELS = {
     "zh": {"name": "姓名", "intent": "申请方向", "phone": "电话", "email": "邮箱", "school": "学校",
-           "major": "专业", "doc": "个人简历", "photo": "照片"},
+           "major": "专业", "city": "城市", "basics": "基本信息", "doc": "个人简历", "title": "简　历",
+           "photo": "照片"},
     "en": {"name": "Name", "intent": "Applying for", "phone": "Phone", "email": "Email", "school": "University",
-           "major": "Major", "doc": "Curriculum Vitae", "photo": "Photo"},
+           "major": "Major", "city": "City", "basics": "Personal Details", "doc": "Curriculum Vitae",
+           "title": "Curriculum Vitae", "photo": "Photo"},
 }
 
 

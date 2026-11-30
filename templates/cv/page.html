@@ -98,7 +98,27 @@
   <div class="school-band">{{ emblem(school) }}{{ school_names(school) }}<span class="band-note">{{ L.doc }}</span></div>
   {%- endif %}
 
-  {%- if H == 'grid' %}
+  {%- if H == 'official' %}
+  <header class="cv-head">
+    <div class="lockup-row">
+      <div class="lockup">{{ emblem(school) }}<div class="lockup-names"><b>{{ school.en }}</b><span>{{ school.zh }}</span></div></div>
+    </div>
+    <div class="doc-title">{{ L.title }}</div>
+  </header>
+  <section class="sec sec-basics">
+    <h2><span>{{ L.basics }}</span></h2>
+    <div class="basics">
+      <dl class="pairs">
+        <dt>{{ L.name }}</dt><dd>{{ cv.name }}</dd>
+        <dt>{{ L.intent }}</dt><dd>{{ cv.intent_short }}</dd>
+        <dt>{{ L.phone }}</dt><dd>{{ cv.phone }}</dd>
+        <dt>{{ L.email }}</dt><dd>{{ cv.email }}</dd>
+        <dt>{{ L.city }}</dt><dd>{{ cv.city }}</dd>
+      </dl>
+      {%- if photo %}{{ photo_box() }}{% endif %}
+    </div>
+  </section>
+  {%- elif H == 'grid' %}
   <header class="cv-head">
     <div class="grid-top">{{ emblem(school) }}{{ school_names(school) }}<span class="doc-title">{{ L.doc }}</span></div>
     <table class="info">

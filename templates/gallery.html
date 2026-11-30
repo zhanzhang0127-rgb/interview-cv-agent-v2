@@ -8,11 +8,19 @@
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="{{ url_for('gallery') }}"><span class="brand-mark" aria-hidden="true"></span>简历助手</a>
-  <span class="brand-tag">新版预览 · 模板</span>
+  <a class="brand" href="{{ url_for('home') }}"><span class="brand-mark" aria-hidden="true"></span>简历助手</a>
+  <span class="brand-tag">新版预览</span>
 </header>
 
 <main class="wrap">
+  <div class="flowbar">
+    <a class="back" href="{{ url_for('home') }}">← 返回首页</a>
+    <ol class="steps" aria-label="现在直接创建的步骤">
+      <li class="now"><b>1</b>选模板</li>
+      <li><b>2</b>填写</li>
+      <li><b>3</b>下载</li>
+    </ol>
+  </div>
   <h1>选一套模板</h1>
   <p class="lead">先选这份简历拿来做什么，再挑一套喜欢的样子。示例里的人和经历都是虚构的；以后换模板，写好的内容不会丢。</p>
 
