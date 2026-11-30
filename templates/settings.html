@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 设置 · 简历助手</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}?v={{ asset_version }}">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="{{ url_for('home') }}"><span class="brand-mark" aria-hidden="true"></span>简历助手</a>
+</header>
+
+<main class="wrap narrow">
+  <div class="flowbar"><a class="back" href="{{ back }}">← 返回</a></div>
+  <h1>AI 设置</h1>
+
+  <form class="settings-card" method="post" autocomplete="off">
+    <input type="hidden" name="back" value="{{ back }}">
+    <label class="field">
+      <span>DeepSeek API Key</span>
+      <input type="password" name="key" placeholder="{{ '已保存，尾号 ' ~ saved_tail if saved_tail else 'sk-…' }}" autocomplete="off" spellcheck="false">
+    </label>
+    {%- if from_env %}
+    <p class="settings-status">正在使用环境变量里的 Key。</p>
+    {%- elif saved_tail %}
+    <p class="settings-status">已保存，尾号 {{ saved_tail }}。</p>
+    {%- endif %}
+    {%- if message %}<p class="settings-status ok">{{ message }}</p>{% endif %}
+    <div class="settings-actions">
+      <button type="submit" class="btn primary" name="action" value="save">保存</button>
+      {%- if saved_tail %}
+      <button type="submit" class="btn ghost" name="action" value="clear">清除</button>
+      {%- endif %}
+    </div>
+  </form>
+</main>
+</body>
+</html>

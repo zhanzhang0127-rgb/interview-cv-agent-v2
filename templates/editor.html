@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>填写简历 · 简历助手</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}?v={{ asset_version }}">
+</head>
+<body class="editor-page">
+<header class="topbar">
+  <a class="brand" href="{{ url_for('home') }}"><span class="brand-mark" aria-hidden="true"></span>简历助手</a>
+  <a class="topbar-link" href="{{ url_for('settings', back=url_for('edit', cv_id=doc.id)) }}">AI 设置</a>
+</header>
+
+<main class="editor-wrap">
+  <div class="flowbar">
+    <a class="back" href="{{ gallery_url }}">← 换模板</a>
+    <ol class="steps" aria-label="步骤">
+      <li class="done"><b>✓</b>选模板</li>
+      <li class="now"><b>2</b>填写</li>
+      <li><b>3</b>下载</li>
+    </ol>
+    <span class="save-state" id="save-state" aria-live="polite"></span>
+  </div>
+
+  <div class="editor">
+    <nav class="stepper" id="stepper" aria-label="填写步骤"></nav>
+
+    <section class="form-panel" aria-labelledby="step-title">
+      <h2 id="step-title"></h2>
+      <div id="step-body"></div>
+      <div class="step-nav">
+        <button type="button" class="btn ghost" id="prev-step">上一步</button>
+        <button type="button" class="btn primary" id="next-step">下一步</button>
+      </div>
+    </section>
+
+    <section class="preview-panel" aria-label="简历预览">
+      <div class="preview-head">
+        <strong>{{ template.name }}</strong>
+        <a href="{{ gallery_url }}">换模板</a>
+      </div>
+      <div class="preview-box" id="preview-box">
+        <iframe id="preview-frame" src="{{ url_for('sheet', cv_id=doc.id) }}" title="简历预览" tabindex="-1"></iframe>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script id="editor-data" type="application/json">{{ {
+  "doc": doc,
+  "sections": sections,
+  "hasPhoto": has_photo,
+  "hasKey": has_key,
+  "saveUrl": url_for('save', cv_id=doc.id),
+  "polishUrl": url_for('polish', cv_id=doc.id),
+  "photoUrl": url_for('upload_photo', cv_id=doc.id),
+  "photoDeleteUrl": url_for('delete_photo', cv_id=doc.id),
+  "photoShowUrl": url_for('cv_photo', cv_id=doc.id),
+  "settingsUrl": url_for('settings', back=url_for('edit', cv_id=doc.id))
+} | tojson }}</script>
+<script src="{{ url_for('static', filename='editor.js') }}?v={{ asset_version }}"></script>
+</body>
+</html>

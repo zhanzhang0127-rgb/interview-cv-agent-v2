@@ -31,7 +31,18 @@ body.as-thumb { background: #fff; overflow: hidden; }
 }
 .page-bar .back:hover { background: #e6f0f1; }
 .page-bar .bar-title { font-weight: 700; }
-.page-bar .bar-note { margin-left: auto; color: #7a8288; font-size: 13px; }
+.page-bar .bar-use { margin: 0 0 0 auto; }
+.page-bar .use-btn {
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 8px;
+  background: #1f5c66;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.page-bar .use-btn:hover { background: #174a52; }
 body.as-page .sheet { margin: 24px auto 48px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.13); }
 
 /* ------------------------------------------------------------------ 纸张和共用部分 */

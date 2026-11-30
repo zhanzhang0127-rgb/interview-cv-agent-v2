@@ -10,7 +10,7 @@
 ref 写明这套是照着哪里的版式做的，内容全部是虚构的示例学生。
 """
 
-from . import sample, schools
+from . import sample, schools, store
 
 PURPOSES = {"job": "求职", "study": "求学"}
 
@@ -131,13 +131,17 @@ def for_purpose(purpose):
 
 
 def read_state(args, purpose=None):
-    """What the gallery and the preview show, from the address; anything unknown falls back."""
+    """What the gallery and the preview show, from the address; anything unknown falls back.
+
+    cv is set when the student came from the fill-in page to change the template of that CV."""
     chosen = purpose or args.get("purpose", "job")
+    cv_id = args.get("cv", "")
     return {
         "purpose": chosen if chosen in PURPOSES else "job",
         "lang": "en" if args.get("lang") == "en" else "zh",
         "school": schools.get(args.get("school", "")).get("id"),
         "photo": args.get("photo", "1") != "0",
+        "cv": cv_id if store.load_cv(cv_id) else "",
     }
 
 
@@ -148,12 +152,14 @@ def tint(color, amount):
     return "#%02x%02x%02x" % tuple(round(part + (255 - part) * amount) for part in (red, green, blue))
 
 
-def page_context(template, state):
-    """Everything the A4 page needs to show this template with the made-up student."""
+def page_context(template, state, cv=None, photo_url=""):
+    """Everything the A4 page needs to show this template: with the made-up student,
+    or with a student's own CV when cv is given (see fields.to_view)."""
     study = template["purpose"] == "study"
     lang = state["lang"] if study else "zh"
     school = schools.get(state["school"]) if study else None
-    cv = sample.study_cv(lang, school) if study else sample.job_cv()
+    if cv is None:
+        cv = sample.study_cv(lang, school) if study else sample.job_cv()
     sections = list(cv["sections"])
     if template.get("summary_first"):
         sections.sort(key=lambda section: 0 if section["key"] == "summary" else 1)
@@ -173,6 +179,7 @@ def page_context(template, state):
         "school": school,
         "lang": lang,
         "photo": state["photo"],
+        "photo_url": photo_url,
         "L": LABELS[lang],
         "sections": sections,
         "side_sections": [section for section in sections if section["key"] in side_keys],

@@ -1,0 +1,153 @@
+{#- 一页简历本身（不含 html 和 body），预览页、填写页的实时预览和以后的下载都用它。
+    20 套模板共用这一个结构，样子由 sheet 上的类名（模板、抬头、标题、版式、装饰）决定。 -#}
+{%- macro emblem(s, cls="") -%}
+{%- set mark = s.short_en if lang == 'en' else s.short -%}
+{%- if s.logo -%}
+<img class="emblem {{ cls }}" src="{{ url_for('static', filename=s.logo) }}" alt="{{ s.zh }}">
+{%- else -%}
+<svg class="emblem {{ cls }}" viewBox="0 0 100 100" role="img" aria-label="{{ s.zh }}（校徽占位）">
+  <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="5"/>
+  <circle cx="50" cy="50" r="37" fill="none" stroke="currentColor" stroke-width="1.6"/>
+  <text x="50" y="{{ 59 if mark|length <= 3 else 57 }}" text-anchor="middle" fill="currentColor"
+        font-family="Microsoft YaHei, Segoe UI, sans-serif" font-weight="700"
+        font-size="{{ 26 if mark|length <= 3 else (21 if mark|length == 4 else 19) }}">{{ mark }}</text>
+</svg>
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro school_names(s) -%}
+<div class="school-names">
+  {%- if lang == 'en' -%}<b>{{ s.en }}</b>
+  {%- else -%}<b>{{ s.zh }}</b><small>{{ s.en }}</small>{%- endif -%}
+</div>
+{%- endmacro -%}
+
+{#- The school's full logo when there is one (emblem and name together), otherwise the emblem with the name set beside it. -#}
+{%- macro school_mark(s) -%}
+{%- if s.lockup -%}
+<img class="lockup-img" src="{{ url_for('static', filename=s.lockup) }}" alt="{{ s.en if lang == 'en' else s.zh }}">
+{%- else -%}
+{{ emblem(s) }}{{ school_names(s) }}
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro photo_box(cls="") -%}
+<div class="photo {{ cls }}"><img src="{{ photo_url or url_for('static', filename='photo-placeholder.svg') }}" alt="{{ L.photo }}"></div>
+{%- endmacro -%}
+
+{%- macro who() -%}
+<div class="who">
+  <h1>{{ cv.name }}</h1>
+  <p class="intent"><span>{{ cv.intent }}</span></p>
+  <p class="contact">{% for item in cv.contacts %}{% if not loop.first %}<i class="sep">|</i>{% endif %}<span>{{ item }}</span>{% endfor %}</p>
+</div>
+{%- endmacro -%}
+
+{%- macro section(sec) -%}
+<section class="sec sec-{{ sec.key }}">
+  <h2><span>{{ sec.title }}</span></h2>
+  {%- if sec.kind == 'entries' %}
+  {%- for e in sec.entries %}
+  <div class="entry">
+    <div class="e-when">{{ e.date }}</div>
+    <div class="e-main">
+      <div class="e-line"><span class="e-title">{{ e.title }}</span>{% if e.role %}<span class="e-role">{{ e.role }}</span>{% endif %}<span class="e-date">{{ e.date }}</span></div>
+      {%- if e.sub %}<div class="e-sub">{{ e.sub }}</div>{% endif %}
+      {%- if e.bullets %}<ul>{% for b in e.bullets %}<li>{{ b }}</li>{% endfor %}</ul>{% endif %}
+    </div>
+  </div>
+  {%- endfor %}
+  {%- elif sec.kind == 'pairs' %}
+  <dl class="pairs">{% for pair in sec.pairs %}<dt>{{ pair[0] }}</dt><dd>{{ pair[1] }}</dd>{% endfor %}</dl>
+  {%- elif sec.kind == 'lines' %}
+  <ul class="lines">{% for line in sec.lines %}<li>{{ line }}</li>{% endfor %}</ul>
+  {%- else %}
+  <p class="text">{{ sec.text }}</p>
+  {%- endif %}
+</section>
+{%- endmacro -%}
+
+<div class="{{ sheet_class }}" style="{{ sheet_style }}">
+{%- if 'watermark' in t.deco and school %}
+  <div class="watermark" aria-hidden="true">{{ emblem(school) }}</div>
+{%- endif %}
+
+{%- if t.layout == 'sidebar' %}
+  <aside class="sidebar">
+    {%- if photo %}{{ photo_box('round') }}{% endif %}
+    {%- if school %}<div class="side-school">{{ emblem(school) }}{{ school_names(school) }}</div>{% endif %}
+    <h1>{{ cv.name }}</h1>
+    <p class="intent">{{ cv.intent }}</p>
+    <ul class="side-contacts">{% for item in cv.contacts %}<li>{{ item }}</li>{% endfor %}</ul>
+    {%- for sec in side_sections %}{{ section(sec) }}{% endfor %}
+  </aside>
+  <div class="main">
+    {%- for sec in main_sections %}{{ section(sec) }}{% endfor %}
+  </div>
+{%- else %}
+  {%- set H = t.header %}
+  {%- if H == 'school-band' %}
+  <div class="school-band">{{ emblem(school) }}{{ school_names(school) }}<span class="band-note">{{ L.doc }}</span></div>
+  {%- endif %}
+
+  {%- if H == 'official' %}
+  <header class="cv-head">
+    <div class="lockup-row">
+      {%- if school.lockup %}
+      <img class="lockup-img" src="{{ url_for('static', filename=school.lockup) }}" alt="{{ school.en if lang == 'en' else school.zh }}">
+      {%- else %}
+      <div class="lockup">{{ emblem(school) }}<div class="lockup-names"><b>{{ school.en }}</b><span>{{ school.zh }}</span></div></div>
+      {%- endif %}
+    </div>
+    <div class="doc-title">{{ L.title }}</div>
+  </header>
+  <section class="sec sec-basics">
+    <h2><span>{{ L.basics }}</span></h2>
+    <div class="basics">
+      <dl class="pairs">
+        <dt>{{ L.name }}</dt><dd>{{ cv.name }}</dd>
+        <dt>{{ L.intent }}</dt><dd>{{ cv.intent_short }}</dd>
+        <dt>{{ L.phone }}</dt><dd>{{ cv.phone }}</dd>
+        <dt>{{ L.email }}</dt><dd>{{ cv.email }}</dd>
+        <dt>{{ L.city }}</dt><dd>{{ cv.city }}</dd>
+      </dl>
+      {%- if photo %}{{ photo_box() }}{% endif %}
+    </div>
+  </section>
+  {%- elif H == 'grid' %}
+  <header class="cv-head">
+    <div class="grid-top">{{ school_mark(school) }}<span class="doc-title">{{ L.doc }}</span></div>
+    <table class="info">
+      <tr><th>{{ L.name }}</th><td>{{ cv.name }}</td><th>{{ L.intent }}</th><td>{{ cv.intent_short }}</td>
+        {%- if photo %}<td class="photo-cell" rowspan="3">{{ photo_box() }}</td>{% endif %}</tr>
+      <tr><th>{{ L.phone }}</th><td>{{ cv.phone }}</td><th>{{ L.email }}</th><td>{{ cv.email }}</td></tr>
+      <tr><th>{{ L.school }}</th><td>{{ school.en if lang == 'en' else school.zh }}</td><th>{{ L.major }}</th><td>{{ cv.major }}</td></tr>
+    </table>
+  </header>
+  {%- else %}
+  <header class="cv-head">
+    {%- if H in ('school', 'letterhead') %}
+    <div class="school-mark">{{ school_mark(school) }}</div>
+    {%- endif %}
+    {%- if H in ('crest-center', 'academic') %}
+    {{ emblem(school, 'crest') }}
+    {%- if H == 'crest-center' %}<div class="school-line">{{ school.en if lang == 'en' else school.zh }}</div>{% endif %}
+    {%- endif %}
+    {%- if H == 'chip' %}
+    <div class="who-wrap">
+      <div class="school-chip">{{ emblem(school) }}<span>{{ school.en if lang == 'en' else school.zh }}</span></div>
+      {{ who() }}
+    </div>
+    {%- else %}
+      {%- if H == 'photo-left' and photo %}{{ photo_box() }}{% endif %}
+      {%- if H == 'band-center' and photo %}{{ photo_box('round') }}{% endif %}
+      {{ who() }}
+    {%- endif %}
+    {%- if photo and H not in ('photo-left', 'band-center') %}{{ photo_box() }}
+    {%- elif H == 'school' %}<div class="photo-spacer"></div>{% endif %}
+  </header>
+  {%- endif %}
+
+  {%- for sec in sections %}{{ section(sec) }}{% endfor %}
+{%- endif %}
+</div>
