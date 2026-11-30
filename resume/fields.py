@@ -10,7 +10,7 @@
 
 import time
 
-from . import store
+from . import schools, store
 
 ENTRY_FIELDS = ("title", "role", "start", "end", "place", "text")
 EDU_FIELDS = ("school", "major", "degree", "start", "end", "gpa", "courses")
@@ -66,7 +66,7 @@ def new_cv(template, school_id, lang, photo):
         sections[key] = [] if section["kind"] in LIST_KINDS else ""
     sections["education"] = [empty_entry("education")]
     study = template["purpose"] == "study"
-    return {
+    doc = {
         "id": store.new_id(),
         "created": time.strftime("%Y-%m-%d %H:%M:%S"),
         "template": template["id"],
@@ -77,6 +77,26 @@ def new_cv(template, school_id, lang, photo):
         "basics": {key: "" for key in BASIC_FIELDS},
         "sections": sections,
     }
+    follow_school(doc)
+    return doc
+
+
+def follow_school(doc):
+    """A study CV already names its school (the template header shows it), so the first education
+    entry is filled in with that school. A school the student typed in themselves is left alone."""
+    if doc.get("purpose") != "study":
+        return
+    school = schools.get(doc.get("school"))
+    name = school["en"] if doc.get("lang") == "en" else school["zh"]
+    known = {item[key] for item in schools.SCHOOLS for key in ("zh", "en")}
+    education = doc["sections"].get("education")
+    if not isinstance(education, list):
+        education = doc["sections"]["education"] = []
+    if not education:
+        education.append(empty_entry("education"))
+    current = str(education[0].get("school", "")).strip()
+    if not current or current in known:
+        education[0]["school"] = name
 
 
 def _clip(value, limit):

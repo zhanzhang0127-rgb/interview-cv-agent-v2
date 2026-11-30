@@ -148,6 +148,10 @@ try {
   // 3. education
   await clickText("#next-step", "下一步");
   await until(`document.getElementById("step-title").textContent === "教育经历"`, "education step");
+  const prefilled = await js(`document.querySelector("#step-body input").value`);
+  log("3. school filled in by the template:", prefilled);
+  if (prefilled !== "西交利物浦大学") note("the chosen school is not filled in on the education step");
+  await shot("03a_教育经历_学校已自动填好");
   await fill("学校", "西交利物浦大学");
   await fill("专业", "应用数学");
   await fill("学历", "本科");

@@ -121,6 +121,7 @@ def create_app():
         doc.update(template=template["id"], purpose=template["purpose"], photo=photo,
                    school=school if template["purpose"] == "study" else "",
                    lang=lang if template["purpose"] == "study" else "zh")
+        fields.follow_school(doc)
         store.save_cv(doc)
         return redirect(url_for("edit", cv_id=cv_id))
 

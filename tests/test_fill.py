@@ -38,7 +38,7 @@ def test_using_a_template_creates_a_cv_and_opens_the_fill_in_page(client):
     doc = store.load_cv(cv_id)
     assert doc["template"] == "s04" and doc["purpose"] == "study"
     assert doc["school"] == "pku" and doc["lang"] == "en" and doc["photo"] is True
-    assert doc["sections"]["education"] == [fields.empty_entry("education")]
+    assert doc["sections"]["education"] == [dict(fields.empty_entry("education"), school="Peking University")]
     page = client.get("/cv/" + cv_id).get_data(as_text=True)
     assert "← 换模板" in page and "填写" in page
     data = json.loads(re.search(r'<script id="editor-data" type="application/json">(.*?)</script>', page, re.S).group(1))
@@ -115,6 +115,21 @@ def test_changing_the_template_keeps_what_was_written(client):
     assert doc["basics"]["name"] == "林小雨"
     sheet = client.get("/cv/%s/sheet" % cv_id).get_data(as_text=True)
     assert "schools/xjtlu-lockup.svg" in sheet and "申请方向：数据科学硕士" in sheet and "GPA 3.7/4.0" in sheet
+
+
+def test_the_chosen_school_is_filled_in_for_study_cvs_only(client):
+    assert store.load_cv(create(client, "s01", school="xjtlu"))["sections"]["education"][0]["school"] == "西交利物浦大学"
+    assert store.load_cv(create(client, "s05", school="thu", lang="en"))["sections"]["education"][0]["school"] == "Tsinghua University"
+    assert store.load_cv(create(client, "j01"))["sections"]["education"][0]["school"] == ""
+
+
+def test_changing_school_updates_a_filled_in_school_but_not_a_typed_one(client):
+    cv_id = create(client, "s01", school="xjtlu")
+    client.post("/cv/%s/template" % cv_id, data={"template": "s02", "school": "pku", "lang": "zh", "photo": "1"})
+    assert store.load_cv(cv_id)["sections"]["education"][0]["school"] == "北京大学"
+    save(client, cv_id, {"sections": {"education": [{"school": "南京大学", "major": "数学"}]}})
+    client.post("/cv/%s/template" % cv_id, data={"template": "s03", "school": "fudan", "lang": "zh", "photo": "1"})
+    assert store.load_cv(cv_id)["sections"]["education"][0]["school"] == "南京大学"
 
 
 def test_unknown_or_malformed_cv_ids_are_not_found(client):
