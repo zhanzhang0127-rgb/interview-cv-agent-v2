@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# Local data and settings (later steps keep CVs and the API key here). Never commit these.
+data/
+**/local_settings.json
+.env
+
+# Logs, temporary files and screenshot output
+*.log
+*.tmp
+shots-out/
+.DS_Store
+Thumbs.db

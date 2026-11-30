@@ -1,0 +1,348 @@
+/* 简历的样式。一页 A4（210mm × 297mm），20 套模板共用一个页面结构：
+   .tpl-xxx 模板、.head-xxx 抬头、.h-xxx 栏目标题、.layout-xxx 版式、.deco-xxx 装饰、.font-xxx 字体。
+   颜色来自页面上的变量：--accent 主色、--accent-2 渐变的另一头、--soft 浅底色、--line 细线色。 */
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body.as-page { background: #e8ebef; font-family: "Microsoft YaHei", "PingFang SC", sans-serif; }
+body.as-thumb { background: #fff; overflow: hidden; }
+
+/* 整页预览上方的返回条 */
+.page-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px max(16px, calc((100% - 210mm) / 2));
+  background: #fff;
+  border-bottom: 1px solid #dde1e6;
+  font-size: 14px;
+  color: #1d232a;
+}
+.page-bar .back {
+  padding: 6px 12px;
+  border: 1px solid #c9d6d8;
+  border-radius: 8px;
+  color: #1f5c66;
+  font-weight: 600;
+  text-decoration: none;
+}
+.page-bar .back:hover { background: #e6f0f1; }
+.page-bar .bar-title { font-weight: 700; }
+.page-bar .bar-note { margin-left: auto; color: #7a8288; font-size: 13px; }
+body.as-page .sheet { margin: 24px auto 48px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.13); }
+
+/* ------------------------------------------------------------------ 纸张和共用部分 */
+.sheet {
+  --accent: #1f5c66;
+  --accent-2: #1f5c66;
+  --soft: #e9f1f2;
+  --line: #a5bec2;
+  position: relative;
+  width: 210mm;
+  min-height: 297mm;
+  padding: 13mm 14mm 12mm;
+  overflow: hidden;
+  background: #fff;
+  color: #222;
+  font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
+  font-size: 9.6pt;
+  line-height: 1.55;
+}
+.sheet.lang-en { font-family: "Segoe UI", Arial, "Microsoft YaHei", sans-serif; }
+.sheet.font-serif { font-family: "Times New Roman", Georgia, "SimSun", "Songti SC", serif; font-size: 10.2pt; }
+
+.cv-head { position: relative; display: flex; align-items: flex-start; gap: 6mm; margin-bottom: 4mm; }
+.who { flex: 1; min-width: 0; }
+.who h1 { margin: 0; font-size: 21pt; line-height: 1.2; letter-spacing: 0.5pt; color: #1b1b1b; }
+.intent { margin: 1.6mm 0 0; font-size: 10pt; color: #3f3f3f; }
+.contact { margin: 1.2mm 0 0; font-size: 9pt; color: #555; }
+.contact .sep { margin: 0 2mm; font-style: normal; color: #b3b3b3; }
+.contact span { white-space: nowrap; }
+
+.photo { flex: none; width: 25mm; height: 33mm; overflow: hidden; border-radius: 1.2mm; background: #e7eaee; }
+.photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.photo.round { width: 26mm; height: 26mm; border-radius: 50%; border: 0.9mm solid #fff; box-shadow: 0 0 0 0.3mm rgba(0, 0, 0, 0.08); }
+
+.emblem { display: block; flex: none; width: 14mm; height: 14mm; color: var(--accent); }
+.school-names b { display: block; font-size: 12.5pt; letter-spacing: 1pt; line-height: 1.25; color: var(--accent); }
+.school-names small { display: block; margin-top: 0.4mm; font-size: 6.4pt; letter-spacing: 0.3pt; line-height: 1.3; text-transform: uppercase; color: var(--accent); }
+.lang-en .school-names b { font-size: 9.2pt; letter-spacing: 0; }
+
+.sec { margin-top: 3.2mm; }
+.sec h2 {
+  display: flex;
+  align-items: center;
+  gap: 2mm;
+  margin: 0 0 1.8mm;
+  font-size: 11.5pt;
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--accent);
+}
+.entry { margin-bottom: 2mm; }
+.entry:last-child { margin-bottom: 0; }
+.e-when { display: none; }
+.e-line { display: flex; align-items: baseline; gap: 3mm; }
+.e-title { font-weight: 700; color: #1b1b1b; }
+.e-role { color: #333; }
+.e-date { margin-left: auto; white-space: nowrap; font-size: 9pt; color: #555; }
+.e-sub { margin-top: 0.3mm; font-size: 9pt; color: #555; }
+.sec ul { margin: 0.8mm 0 0; padding-left: 4.6mm; }
+.sec li { margin: 0.4mm 0; }
+.pairs { display: grid; grid-template-columns: auto 1fr; gap: 0.8mm 4mm; margin: 0; }
+.pairs dt { font-weight: 700; color: #333; }
+.pairs dd { margin: 0; }
+.text { margin: 0; }
+
+/* ------------------------------------------------------------------ 栏目标题 */
+/* 竖条加细线 */
+.h-bar .sec h2 { padding-left: 2.2mm; border-left: 1.2mm solid var(--accent); line-height: 1.15; }
+.h-bar .sec h2::after { content: ""; flex: 1; height: 0.3mm; margin-left: 1mm; background: var(--line); }
+/* 圆点加下划线 */
+.h-circle .sec h2 { padding-bottom: 0.9mm; border-bottom: 0.35mm solid var(--line); }
+.h-circle .sec h2::before,
+.h-underline-circle .sec h2::before {
+  content: "";
+  flex: none;
+  width: 3.8mm;
+  height: 3.8mm;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 27%, var(--accent) 30%);
+}
+/* 圆点加主色粗下划线 */
+.h-underline-circle .sec h2 { padding-bottom: 0.9mm; border-bottom: 0.5mm solid var(--accent); }
+/* 三角加主色细线 */
+.h-triangle .sec h2 { padding-bottom: 0.8mm; border-bottom: 0.35mm solid var(--accent); }
+.h-triangle .sec h2::before {
+  content: "";
+  width: 0;
+  height: 0;
+  border-left: 2.6mm solid var(--accent);
+  border-top: 1.6mm solid transparent;
+  border-bottom: 1.6mm solid transparent;
+}
+/* 居中，两边细线 */
+.h-center .sec h2,
+.h-center-caps .sec h2 { justify-content: center; gap: 4mm; letter-spacing: 1pt; }
+.h-center .sec h2::before, .h-center .sec h2::after,
+.h-center-caps .sec h2::before, .h-center-caps .sec h2::after { content: ""; flex: 1; height: 0.3mm; background: var(--line); }
+.h-center-caps .sec h2 { font-size: 10.8pt; letter-spacing: 1.6pt; text-transform: uppercase; }
+/* 全大写加黑色横线（英文学术） */
+.h-caps .sec h2 {
+  padding-bottom: 0.6mm;
+  border-bottom: 0.3mm solid #222;
+  color: #111;
+  font-size: 10.6pt;
+  letter-spacing: 0.8pt;
+  text-transform: uppercase;
+}
+.h-caps.lang-zh .sec h2 { letter-spacing: 2pt; }
+/* 色块标签 */
+.h-tag .sec h2 { display: block; border-bottom: 0.35mm solid var(--line); }
+.h-tag .sec h2 span { display: inline-block; padding: 0.5mm 3mm; border-radius: 1mm 1mm 0 0; background: var(--accent); color: #fff; font-size: 10.4pt; }
+/* 主色下划线 */
+.h-underline .sec h2 { padding-bottom: 0.8mm; border-bottom: 0.5mm solid var(--accent); }
+
+/* ------------------------------------------------------------------ 抬头 */
+/* 名字居中，照片在右上 */
+.head-center .cv-head { display: block; text-align: center; }
+.head-center.with-photo .who { padding: 0 30mm; }
+.head-center .photo { position: absolute; top: 0; right: 0; }
+
+/* 蓝色顶栏，圆形照片和名字居中 */
+.head-band-center .cv-head {
+  display: block;
+  margin: -13mm -14mm 4.5mm;
+  padding: 7mm 14mm 5mm;
+  text-align: center;
+  color: #fff;
+  background: linear-gradient(120deg, var(--accent), var(--accent-2));
+}
+.head-band-center .photo { margin: 0 auto 2.5mm; }
+.head-band-center .who h1 { color: #fff; }
+.head-band-center .intent, .head-band-center .contact { color: rgba(255, 255, 255, 0.9); }
+.head-band-center .contact .sep { color: rgba(255, 255, 255, 0.55); }
+
+/* 校徽和校名在左，名字居中，照片在右 */
+.head-school .cv-head {
+  display: grid;
+  grid-template-columns: 45mm 1fr 45mm;
+  align-items: center;
+  gap: 2mm;
+  padding-bottom: 3.5mm;
+  border-bottom: 0.45mm solid var(--accent);
+}
+.head-school .school-mark { display: flex; align-items: center; gap: 2mm; }
+.head-school .school-names b { font-size: 11pt; letter-spacing: 0.5pt; }
+.lang-en.head-school .school-names b { font-size: 8.6pt; letter-spacing: 0; }
+.head-school .who { text-align: center; }
+.head-school .who h1 { font-size: 20pt; }
+.head-school .intent { font-size: 9.6pt; }
+.head-school .photo { justify-self: end; }
+.head-school .contact .sep { margin: 0 1.2mm; }
+
+/* 校徽居中在名字上方 */
+.head-crest-center .cv-head { display: block; text-align: center; padding-bottom: 3mm; border-bottom: 0.9mm double var(--accent); }
+.head-crest-center .crest { width: 17mm; height: 17mm; margin: 0 auto 1.2mm; }
+.school-line { margin-bottom: 2mm; font-size: 9pt; letter-spacing: 2pt; text-transform: uppercase; color: var(--accent); }
+.head-crest-center .who h1 { font-size: 22pt; font-weight: 400; letter-spacing: 2pt; }
+.head-crest-center.with-photo .who { padding: 0 28mm; }
+.head-crest-center .photo { position: absolute; top: 0; right: 0; }
+
+/* 整条学校颜色的顶栏 */
+.school-band {
+  display: flex;
+  align-items: center;
+  gap: 3mm;
+  margin: -13mm -14mm 6mm;
+  padding: 5mm 14mm;
+  background: var(--accent);
+  color: #fff;
+}
+.school-band .emblem { width: 13mm; height: 13mm; color: #fff; }
+.school-band .school-names b, .school-band .school-names small { color: #fff; }
+.school-band .band-note { margin-left: auto; font-size: 9pt; letter-spacing: 2pt; text-transform: uppercase; opacity: 0.85; }
+
+/* 信纸抬头：左边校徽校名，右边名字，下面双线 */
+.head-letterhead .cv-head { align-items: center; padding-bottom: 3mm; border-bottom: 0.9mm double var(--accent); }
+.head-letterhead .school-mark { display: flex; flex: 1; align-items: center; gap: 2.6mm; }
+.head-letterhead .who { flex: none; max-width: 92mm; text-align: right; }
+.head-letterhead .who h1 { font-size: 18pt; }
+.head-letterhead .contact .sep { margin: 0 1.2mm; }
+.head-letterhead .photo { width: 21mm; height: 28mm; }
+
+/* 英文学术：名字居中，小校徽在左上 */
+.head-academic .cv-head { display: block; min-height: 15mm; text-align: center; margin-bottom: 3mm; }
+.head-academic .crest { position: absolute; top: 0; left: 0; width: 13mm; height: 13mm; }
+.head-academic .who { padding: 0 24mm; }
+.head-academic .who h1 { font-size: 19pt; letter-spacing: 0; }
+.head-academic .photo { position: absolute; top: 0; right: 0; width: 20mm; height: 26mm; }
+
+/* 申请表式：表格里放基本信息 */
+.grid-top {
+  display: flex;
+  align-items: center;
+  gap: 2.6mm;
+  margin-bottom: 3mm;
+  padding-bottom: 2.6mm;
+  border-bottom: 0.6mm solid var(--accent);
+}
+.grid-top .doc-title { margin-left: auto; font-size: 16pt; font-weight: 700; letter-spacing: 3pt; color: var(--accent); }
+.lang-en .grid-top .doc-title { font-size: 13pt; letter-spacing: 1pt; text-transform: uppercase; }
+.head-grid .cv-head { display: block; }
+table.info { width: 100%; border-collapse: collapse; font-size: 9.2pt; }
+table.info th, table.info td { padding: 1.5mm 2.2mm; border: 0.3mm solid var(--line); text-align: left; vertical-align: middle; }
+table.info th { width: 20mm; background: var(--soft); color: #333; font-weight: 600; white-space: nowrap; }
+table.info td.photo-cell { width: 28mm; padding: 1.2mm; text-align: center; }
+table.info .photo { width: 24mm; height: 31mm; margin: 0 auto; }
+
+/* 学校做成小标签，放在名字上方 */
+.head-chip .cv-head { align-items: center; }
+.who-wrap { flex: 1; min-width: 0; }
+.school-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.6mm;
+  margin-bottom: 2mm;
+  padding: 0.8mm 3mm 0.8mm 1mm;
+  border-radius: 10mm;
+  background: var(--soft);
+  color: var(--accent);
+  font-size: 8.8pt;
+  font-weight: 600;
+}
+.school-chip .emblem { width: 6.5mm; height: 6.5mm; }
+
+/* ------------------------------------------------------------------ 版式 */
+/* 时间轴：时间单独一列，圆点连成竖线 */
+.layout-timeline .entry { display: grid; grid-template-columns: 26mm 1fr; column-gap: 3mm; margin-bottom: 0; }
+.layout-timeline .e-when { display: block; padding-top: 0.2mm; font-size: 8.8pt; color: #555; }
+.layout-timeline .e-date { display: none; }
+.layout-timeline .e-main { position: relative; padding: 0 0 2.4mm 4.2mm; border-left: 0.35mm solid var(--line); }
+.layout-timeline .e-main::before {
+  content: "";
+  position: absolute;
+  top: 1.3mm;
+  left: -1.35mm;
+  width: 2.4mm;
+  height: 2.4mm;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 0.7mm #fff;
+}
+
+/* 侧栏：左边一栏放照片、联系方式和短列表 */
+.layout-sidebar { display: grid; grid-template-columns: 64mm 1fr; padding: 0; }
+.sidebar { padding: 13mm 7mm 10mm; }
+.main { padding: 12mm 13mm 10mm 9mm; }
+.sidebar .photo { margin: 0 auto 5mm; }
+.sidebar h1 { margin: 0; font-size: 19pt; line-height: 1.25; }
+.sidebar .intent { margin-top: 1.5mm; font-size: 9.4pt; }
+.side-contacts { margin: 4mm 0 0; padding: 0; list-style: none; font-size: 8.8pt; line-height: 1.75; word-break: break-all; }
+.sidebar .sec h2 { font-size: 10.6pt; }
+.sidebar .pairs { grid-template-columns: 1fr; gap: 0; }
+.sidebar .pairs dd { margin-bottom: 1.6mm; }
+.side-school { margin-bottom: 4mm; text-align: center; }
+.side-school .emblem { width: 16mm; height: 16mm; margin: 0 auto 1.6mm; }
+.deco-side-dark .sidebar { background: var(--accent); color: #fff; }
+.deco-side-dark .sidebar h1, .deco-side-dark .sidebar .sec h2, .deco-side-dark .sidebar .pairs dt { color: #fff; }
+.deco-side-dark .sidebar .intent, .deco-side-dark .side-contacts { color: rgba(255, 255, 255, 0.86); }
+.deco-side-dark .sidebar .sec h2 { border-bottom-color: rgba(255, 255, 255, 0.45); }
+.deco-side-light .sidebar { background: var(--soft); }
+.deco-side-light .sidebar h1 { color: var(--accent); }
+
+/* 卡片：每一栏放进浅色卡片 */
+.layout-cards .sec { margin-top: 2.4mm; padding: 2.2mm 3.6mm 2.4mm; border-radius: 2.5mm; background: var(--soft); }
+.layout-cards .sec h2 { margin-bottom: 1.2mm; }
+.layout-cards .sec h2 { border-bottom-color: var(--line); }
+
+/* ------------------------------------------------------------------ 装饰 */
+.deco-topband { padding-top: 16mm; }
+.deco-topband::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 5mm;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+}
+.deco-topline { padding-top: 14mm; }
+.deco-topline::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1.8mm; background: var(--accent); }
+.deco-gradient { background: linear-gradient(165deg, #f0eeff 0%, #ffffff 28%, #ffffff 72%, #edf2ff 100%); }
+.deco-compact { font-size: 9.2pt; line-height: 1.45; }
+.deco-compact .sec { margin-top: 2.8mm; }
+.deco-summarybox .sec-summary .text { padding: 2mm 3mm; border-radius: 1.5mm; background: #f2f5f6; color: #333; }
+.deco-intentbadge .intent span {
+  display: inline-block;
+  padding: 0.4mm 2.6mm;
+  border-radius: 1mm;
+  background: var(--soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+.deco-watermark .watermark { position: absolute; right: 8mm; bottom: 10mm; width: 105mm; height: 105mm; opacity: 0.06; pointer-events: none; }
+.deco-watermark .watermark .emblem { width: 100%; height: 100%; }
+.deco-watermark .cv-head, .deco-watermark .sec { position: relative; z-index: 1; }
+
+/* ------------------------------------------------------------------ 每套模板自己的细节 */
+.tpl-j01 .who h1 { font-size: 22pt; }
+.tpl-j02 .who h1 { font-size: 23pt; letter-spacing: 2pt; color: #2d2f5a; }
+.tpl-j02 .sec h2 { color: #3c4691; }
+.tpl-j04 .who h1 { font-size: 19pt; }
+.tpl-j05 .who h1 { font-size: 24pt; }
+.tpl-j06 .cv-head { align-items: center; padding-bottom: 3mm; border-bottom: 0.35mm solid #e6e6e6; }
+.tpl-j07 .sec h2 { color: #1e56b0; }
+.tpl-j08 .who h1 { color: #145f5c; }
+.tpl-j09 .cv-head { padding-bottom: 3mm; border-bottom: 0.35mm solid #e3e9e9; }
+.tpl-j10 .main .sec:first-child { margin-top: 0; }
+.tpl-s07 .main .sec:first-child { margin-top: 0; }
+.tpl-s05 .who h1 { font-variant: small-caps; }
+.tpl-s05 .e-date, .tpl-s05 .e-sub { font-style: italic; }
+.tpl-s08 .who h1 { font-size: 18pt; }
+.tpl-s10 { font-size: 9.4pt; }
+.tpl-s10 .who h1 { font-size: 21pt; color: var(--accent); }
+.tpl-s10 .sec { margin-top: 2mm; padding: 2mm 3.4mm 2.2mm; }

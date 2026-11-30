@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice">
+  <!-- 照片占位：灰底人像剪影，不是真人照片 -->
+  <rect width="300" height="400" fill="#e7eaee"/>
+  <circle cx="150" cy="150" r="70" fill="#b7bec7"/>
+  <path d="M30 400c0-90 54-150 120-150s120 60 120 150z" fill="#b7bec7"/>
+</svg>
