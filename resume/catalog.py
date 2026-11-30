@@ -165,6 +165,7 @@ def page_context(template, state, cv=None, photo_url=""):
         sections.sort(key=lambda section: 0 if section["key"] == "summary" else 1)
     accent = school["color"] if study else template["accent"]
     accent2 = tint(accent, 0.35) if study else template.get("accent2", accent)
+    colors = {"accent": accent, "accent2": accent2, "soft": tint(accent, 0.9), "line": tint(accent, 0.6)}
     side_keys = template.get("side_keys", [])
     classes = ["sheet", "tpl-" + template["id"], "head-" + template["header"], "h-" + template["heading"],
                "layout-" + template["layout"], "font-" + template["font"], "lang-" + lang]
@@ -185,6 +186,6 @@ def page_context(template, state, cv=None, photo_url=""):
         "side_sections": [section for section in sections if section["key"] in side_keys],
         "main_sections": [section for section in sections if section["key"] not in side_keys],
         "sheet_class": " ".join(classes),
-        "sheet_style": "--accent:%s;--accent-2:%s;--soft:%s;--line:%s;" % (
-            accent, accent2, tint(accent, 0.9), tint(accent, 0.6)),
+        "sheet_style": "--accent:%(accent)s;--accent-2:%(accent2)s;--soft:%(soft)s;--line:%(line)s;" % colors,
+        "colors": colors,
     }

@@ -3,18 +3,26 @@
 首页有三个开始方式；现在能用的是「现在直接创建」：
 1. 选模板：先选用途（求职或求学），再看这个用途的 10 套模板，点开看整页预览，点「用这套模板」；
 2. 填写：左边一步一步填，右边实时显示选好的模板；写好的经历可以让 AI 润色；
-3. 下载：下一步再做。
+3. 下载：下载 PDF 或 Word，或者直接打印。
 运行：python app.py，然后打开 http://127.0.0.1:5056
 """
 
+import io
 import os
 from urllib.parse import urlencode
 
 from flask import Flask, abort, jsonify, redirect, render_template, request, send_file, url_for
 
-from resume import ai, catalog, fields, schools, store
+from resume import ai, catalog, export, fields, schools, store, word
 
-ASSET_VERSION = "v2-05"
+ASSET_VERSION = "v2-07"
+DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+# Three real templates on the home page (the made-up student; the same pages the gallery shows).
+SHOWCASE = (
+    ("j01", "purpose=job&photo=1"),
+    ("s04", "purpose=study&school=xjtlu&lang=zh&photo=1"),
+    ("s05", "purpose=study&school=liverpool&lang=en&photo=0"),
+)
 
 
 def create_app():
@@ -56,6 +64,23 @@ def create_app():
         template = catalog.get(doc["template"]) or catalog.TEMPLATES[0]
         return catalog.page_context(template, cv_state(doc), cv=fields.to_view(doc), photo_url=photo_url(doc))
 
+    def export_context(doc):
+        """The CV as it is downloaded: the photo frame only when a photo was uploaded."""
+        template = catalog.get(doc["template"]) or catalog.TEMPLATES[0]
+        state = cv_state(doc)
+        photo_path = store.photo_file(doc["id"])
+        state["photo"] = bool(doc["photo"] and photo_path)
+        ctx = catalog.page_context(template, state, cv=fields.to_view(doc),
+                                   photo_url=photo_url(doc) if state["photo"] else "")
+        return ctx, (photo_path if state["photo"] else None)
+
+    def print_page(doc):
+        """The CV alone, ready to print: styles, logos and photo are inside the page."""
+        ctx, photo_path = export_context(doc)
+        title = export.file_title(ctx["cv"], ctx["lang"])
+        html = render_template("cv/print.html", css=export.css_text(), file_title=title, **ctx)
+        return export.inline_images(html, photo_path), title
+
     def read_choice(form):
         """Template, school, language and photo posted from the preview page."""
         template = catalog.get(form.get("template", ""))
@@ -69,13 +94,12 @@ def create_app():
     @app.get("/")
     def home():
         return render_template("home.html", entries=[
-            {"id": "import", "title": "我已经有简历", "desc": "上传或粘贴现有的简历，逐条帮你改好。",
-             "ready": False, "href": ""},
-            {"id": "chat", "title": "我还没有简历", "desc": "聊着写：一次问一个问题，帮你想起做过的事。",
-             "ready": False, "href": ""},
-            {"id": "create", "title": "现在直接创建", "desc": "先选模板，再按模块填写，边写边看效果。",
-             "ready": True, "href": url_for("gallery")},
-        ])
+            {"id": "create", "title": "现在直接创建", "desc": "选模板，边填边看", "ready": True,
+             "href": url_for("gallery")},
+            {"id": "import", "title": "我已经有简历", "desc": "导入简历，逐条改好", "ready": False, "href": ""},
+            {"id": "chat", "title": "我还没有简历", "desc": "一问一答，想起做过的事", "ready": False, "href": ""},
+        ], showcase=[url_for("preview", template_id=template_id) + "?thumb=1&" + query
+                     for template_id, query in SHOWCASE])
 
     @app.get("/templates")
     def gallery():
@@ -136,6 +160,7 @@ def create_app():
             template=template,
             sections=fields.SECTIONS[doc["purpose"]],
             gallery_url=url_for("gallery") + state_query(state),
+            download_url=url_for("download", cv_id=cv_id),
             has_photo=bool(store.photo_file(cv_id)),
             has_key=bool(store.api_key()) or os.environ.get("V2_FAKE_AI") == "1",
         )
@@ -189,6 +214,47 @@ def create_app():
         if not path:
             abort(404)
         return send_file(path, max_age=0)
+
+    # ------------------------------------------------------------------ step 3: download
+
+    @app.get("/cv/<cv_id>/download")
+    def download(cv_id):
+        doc = load_or_404(cv_id)
+        ctx, _photo = export_context(doc)
+        return render_template(
+            "download.html",
+            doc=doc,
+            template=ctx["t"],
+            file_title=export.file_title(ctx["cv"], ctx["lang"]),
+            edit_url=url_for("edit", cv_id=cv_id),
+            gallery_url=url_for("gallery") + state_query(cv_state(doc)),
+            print_url=url_for("print_view", cv_id=cv_id),
+            pdf_url=url_for("export_pdf", cv_id=cv_id),
+            docx_url=url_for("export_docx", cv_id=cv_id),
+            photo_missing=bool(doc["photo"]) and not store.photo_file(cv_id),
+        )
+
+    @app.get("/cv/<cv_id>/print")
+    def print_view(cv_id):
+        html, _title = print_page(load_or_404(cv_id))
+        return html
+
+    @app.get("/cv/<cv_id>/export.pdf")
+    def export_pdf(cv_id):
+        html, title = print_page(load_or_404(cv_id))
+        try:
+            data = export.html_to_pdf(html)
+        except export.ExportError as error:
+            return jsonify(ok=False, error=str(error)), 503
+        return send_file(io.BytesIO(data), mimetype="application/pdf", as_attachment=True,
+                         download_name=title + ".pdf", max_age=0)
+
+    @app.get("/cv/<cv_id>/export.docx")
+    def export_docx(cv_id):
+        ctx, photo_path = export_context(load_or_404(cv_id))
+        data = word.build(ctx, photo_path)
+        return send_file(io.BytesIO(data), mimetype=DOCX_TYPE, as_attachment=True,
+                         download_name=export.file_title(ctx["cv"], ctx["lang"]) + ".docx", max_age=0)
 
     # ------------------------------------------------------------------ settings (the AI key)
 

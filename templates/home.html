@@ -6,39 +6,56 @@
 <title>简历助手</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}?v={{ asset_version }}">
 </head>
-<body>
+<body class="home-page">
 <header class="topbar">
   <a class="brand" href="{{ url_for('home') }}"><span class="brand-mark" aria-hidden="true"></span>简历助手</a>
+  <nav class="topnav" aria-label="导航">
+    <a href="{{ url_for('gallery') }}">简历模板</a>
+    <a href="{{ url_for('settings') }}">AI 设置</a>
+  </nav>
 </header>
 
-<main class="wrap home">
-  <h1>写一份简历，从这里开始</h1>
+<main class="hero">
+  <div class="hero-inner">
+    <section class="hero-copy" aria-labelledby="hero-title">
+      <h1 id="hero-title">写一份简历，<br>从这里开始</h1>
+      <p class="hero-sub">求职、求学模板<i aria-hidden="true">·</i>边写边看<i aria-hidden="true">·</i>下载 PDF 和 Word</p>
 
-  <div class="entries" role="list">
-    {%- for entry in entries %}
-    {%- if entry.ready %}
-    <a class="entry ready" role="listitem" href="{{ entry.href }}">
-    {%- else %}
-    <div class="entry" role="listitem" aria-disabled="true">
-    {%- endif %}
-      <span class="entry-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        {%- if entry.id == 'import' %}<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M12 17v-6M9.5 13.5 12 11l2.5 2.5"/>
-        {%- elif entry.id == 'chat' %}<path d="M5 5h14v10H10l-4 4v-4H5z"/><path d="M9 9h6M9 12h4"/>
-        {%- else %}<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><path d="M13 16.5h7M16.5 13v7"/>
+      <div class="ways" role="list">
+        {%- for entry in entries %}
+        {%- if entry.ready %}
+        <a class="way ready" role="listitem" href="{{ entry.href }}">
+        {%- else %}
+        <div class="way" role="listitem" aria-disabled="true">
         {%- endif %}
-        </svg>
-      </span>
-      <strong>{{ entry.title }}</strong>
-      <span class="entry-desc">{{ entry.desc }}</span>
-      {%- if entry.ready %}
-      <span class="entry-go">开始 →</span>
-      {%- else %}
-      <span class="entry-soon">即将推出</span>
-      {%- endif %}
-    {%- if entry.ready %}</a>{% else %}</div>{% endif %}
-    {%- endfor %}
+          <span class="way-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            {%- if entry.id == 'import' %}<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M12.5 18v-6M10 14.5l2.5-2.5 2.5 2.5"/>
+            {%- elif entry.id == 'chat' %}<path d="M4.5 5.5h15v10h-9l-4 3.5v-3.5h-2z"/><path d="M8.5 9.5h7M8.5 12.5h4.5"/>
+            {%- else %}<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 15.5h6M12 9v6"/>
+            {%- endif %}
+            </svg>
+          </span>
+          <span class="way-text"><strong>{{ entry.title }}</strong><span>{{ entry.desc }}</span></span>
+          {%- if entry.ready %}
+          <span class="way-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13"/><path d="m13 6 6 6-6 6"/></svg></span>
+          {%- else %}
+          <span class="way-soon">即将推出</span>
+          {%- endif %}
+        {%- if entry.ready %}</a>{% else %}</div>{% endif %}
+        {%- endfor %}
+      </div>
+    </section>
+
+    <div class="hero-art" aria-hidden="true">
+      {%- for src in showcase %}
+      <div class="paper paper-{{ loop.index }}"><iframe src="{{ src }}" tabindex="-1" title=""></iframe></div>
+      {%- endfor %}
+    </div>
   </div>
 </main>
+
+<footer class="site-foot">© 2026 简历助手</footer>
+<script src="{{ url_for('static', filename='home.js') }}?v={{ asset_version }}"></script>
 </body>
 </html>

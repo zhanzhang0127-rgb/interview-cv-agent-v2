@@ -61,7 +61,7 @@
   // ------------------------------------------------------------------ saving
 
   var timer = null;
-  var saving = false;
+  var saving = null; // the save in progress (a promise), or null
   var saveAgain = false;
 
   function payload() {
@@ -79,11 +79,10 @@
     timer = null;
     if (saving) {
       saveAgain = true;
-      return;
+      return saving;
     }
-    saving = true;
     saveState.textContent = "保存中…";
-    postJson(data.saveUrl, payload())
+    saving = postJson(data.saveUrl, payload())
       .then(function (result) {
         if (result.ok) {
           saveState.textContent = "已保存";
@@ -96,12 +95,28 @@
         saveState.textContent = "没有保存上，请检查网络";
       })
       .then(function () {
-        saving = false;
+        saving = null;
         if (saveAgain) {
           saveAgain = false;
-          save();
+          return save();
         }
       });
+    return saving;
+  }
+
+  // Save what is still waiting, then go on (used before leaving for the download step).
+  function flush() {
+    if (timer) {
+      clearTimeout(timer);
+      return save();
+    }
+    return saving || Promise.resolve();
+  }
+
+  function goDownload() {
+    flush().then(function () {
+      window.location.href = data.downloadUrl;
+    });
   }
 
   // Leaving the page (换模板, 返回) must not lose the last few keystrokes.
@@ -310,7 +325,35 @@
     return row;
   }
 
-  function uploadPhoto(file) {
+  // A WebP photo is turned into a JPEG before it is sent, so the Word download can show it too.
+  function asJpeg(file) {
+    if (file.type !== "image/webp" || !window.createImageBitmap) {
+      return Promise.resolve(file);
+    }
+    return createImageBitmap(file).then(function (bitmap) {
+      var scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
+      var canvas = document.createElement("canvas");
+      canvas.width = Math.round(bitmap.width * scale);
+      canvas.height = Math.round(bitmap.height * scale);
+      var context = canvas.getContext("2d");
+      context.fillStyle = "#fff";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      return new Promise(function (resolve) {
+        canvas.toBlob(function (blob) {
+          resolve(blob ? new File([blob], "photo.jpg", { type: "image/jpeg" }) : file);
+        }, "image/jpeg", 0.92);
+      });
+    }).catch(function () {
+      return file;
+    });
+  }
+
+  function uploadPhoto(original) {
+    asJpeg(original).then(sendPhoto);
+  }
+
+  function sendPhoto(file) {
     var form = new FormData();
     form.append("photo", file);
     fetch(data.photoUrl, { method: "POST", body: form })
@@ -473,8 +516,7 @@
     }
     prevButton.disabled = current === 0;
     var last = current === steps.length - 1;
-    nextButton.textContent = last ? "下载（即将推出）" : "下一步：" + steps[current + 1].title;
-    nextButton.disabled = last;
+    nextButton.textContent = last ? "下一步：下载" : "下一步：" + steps[current + 1].title;
     renderStepper();
     try {
       sessionStorage.setItem("step:" + doc.id, String(current));
@@ -493,7 +535,15 @@
     go(current - 1);
   });
   nextButton.addEventListener("click", function () {
-    go(current + 1);
+    if (current === steps.length - 1) {
+      goDownload();
+    } else {
+      go(current + 1);
+    }
+  });
+  byId("go-download").addEventListener("click", function (event) {
+    event.preventDefault();
+    goDownload();
   });
 
   render();

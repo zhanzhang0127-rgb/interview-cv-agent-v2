@@ -48,9 +48,22 @@ def test_home_has_three_ways_in_and_only_create_works_now(client):
     page = client.get("/").get_data(as_text=True)
     for title in ("我已经有简历", "我还没有简历", "现在直接创建"):
         assert title in page
-    assert page.count('class="entry ready"') == 1  # only 现在直接创建 is built
+    assert page.count('class="way ready"') == 1  # only 现在直接创建 is built
+    assert page.index("现在直接创建") < page.index("我已经有简历")  # the one that works comes first
     assert page.count("即将推出") == 2
-    assert 'href="/templates"' in page
+    assert 'class="way ready" role="listitem" href="/templates"' in page
+
+
+def test_home_shows_real_templates_and_no_explanations(client):
+    page = client.get("/").get_data(as_text=True)
+    assert "写一份简历" in page and 'class="topnav"' in page
+    assert page.count('class="paper paper-') == 3
+    for template_id in ("j01", "s04", "s05"):
+        assert "/preview/%s?thumb=1&amp;" % template_id in page
+    for leftover in ("还在做", "示例是虚构的", "新版预览", "上传或粘贴现有的简历"):
+        assert leftover not in page
+    for src in re.findall(r'<iframe src="([^"]+)"', page):
+        assert client.get(src.replace("&amp;", "&")).status_code == 200
 
 
 def test_gallery_leads_back_home_and_shows_the_steps(client):
@@ -116,7 +129,7 @@ def test_preview_back_link_keeps_the_choices(client):
     assert 'href="/templates?purpose=study&amp;school=fudan&amp;lang=en&amp;photo=0"' in page
 
 
-@pytest.mark.parametrize("path", ["/templates", "/templates?purpose=study", "/preview/j07", "/preview/s06?lang=en"])
+@pytest.mark.parametrize("path", ["/", "/templates", "/templates?purpose=study", "/preview/j07", "/preview/s06?lang=en"])
 def test_pages_use_no_outside_files(client, path):
     page = client.get(path).get_data(as_text=True)
     assert not re.search(r"""(src|href)=["']https?://""", page)

@@ -171,6 +171,7 @@ def to_view(doc):
     phone, email, city = (basics.get(key, "").strip() for key in ("phone", "email", "city"))
     view = {
         "name": basics.get("name", "").strip() or ("Your Name" if english else "你的名字"),
+        "name_given": basics.get("name", "").strip(),
         "intent": prefix + intent if intent else "",
         "intent_short": intent,
         "phone": phone,

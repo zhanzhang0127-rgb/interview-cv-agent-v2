@@ -1,11 +1,12 @@
 # 简历助手（新版 V2）
 
-> **English summary.** A rebuilt, simpler CV maker for students, written from scratch. The home page offers three ways to start; "create now" is built: pick a purpose (job or study) and one of ten templates, then fill the CV in step by step on the left while the chosen template updates on the right. Study templates carry the university's logo and come in Chinese and English. Entries can be polished by AI (DeepSeek); a suggestion replaces the text only when the student accepts it, and suggestions that add numbers or inflated words are refused. The earlier interview-first prototype (V1) lives in its own repository.
+> **English summary.** A rebuilt, simpler CV maker for students, written from scratch. The home page offers three ways to start; "create now" is built: pick a purpose (job or study) and one of ten templates, then fill the CV in step by step on the left while the chosen template updates on the right. Study templates carry the university's logo and come in Chinese and English. Entries can be polished by AI (DeepSeek); a suggestion replaces the text only when the student accepts it, and suggestions that add numbers or inflated words are refused. The last step shows the CV as it will be saved and downloads it as a one-page A4 PDF (printed by the computer's Edge or Chrome) or as an editable Word file laid out like the chosen template, or prints it. The earlier interview-first prototype (V1) lives in its own repository.
 
 ## 运行
 
 双击 `start-v2.cmd`，浏览器会打开 http://127.0.0.1:5056 。
-也可以自己运行：`python app.py`（需要 Flask 和 requests，见 `requirements.txt`）。
+也可以自己运行：`python app.py`（需要 Flask、requests 和 python-docx，见 `requirements.txt`）。
+下载 PDF 要用这台电脑上的 Edge 或 Chrome；都没有时可以下载 Word，或者用「打印」另存为 PDF。
 
 AI 润色要用 DeepSeek 的 Key：在页面右上角「AI 设置」里填，或者设环境变量 `DEEPSEEK_API_KEY`。
 
@@ -18,7 +19,7 @@ AI 润色要用 DeepSeek 的 Key：在页面右上角「AI 设置」里填，或
 
    右边实时显示选好的模板。改动自动保存。可以上传照片，放不放由自己定。填到一半可以换模板，内容不丢。
 3. **AI 润色：** 每段经历和自我评价旁边有「AI 润色」。只发这一段文字和栏目名，不发姓名、电话、邮箱。AI 给出改写，点「采用」才替换；改写里出现原文没有的数字或夸大的词，就不采用。
-4. **下载：** 下一步做。
+4. **下载：** 最后一步点「下一步：下载」。下载页左边是下载以后的样子，右边下载 PDF（一页 A4）或 Word（按所选模板排，可以接着改），也可以直接打印。超过一页、选了放照片却没上传时会提示。
 
 ## 数据放在哪
 
@@ -34,11 +35,15 @@ resume/fields.py         每种用途要填的栏目；把填的内容排成简�
 resume/ai.py             AI 润色和检查
 resume/store.py          保存简历、照片和设置
 resume/sample.py         模板预览用的虚构学生
-templates/               首页、模板页、填写页、AI 设置、一页简历（cv/sheet.html）
-static/                  页面样式、填写页脚本、校徽（static/schools/）
+resume/export.py         下载：打印用的页面、用 Edge 或 Chrome 生成 PDF、文件名
+resume/word.py           下载：按模板排的 Word 版（python-docx）
+templates/               首页、模板页、填写页、下载页、AI 设置、一页简历（cv/sheet.html）、打印页（cv/print.html）
+static/                  页面样式、各页脚本、校徽（static/schools/，Word 用的 PNG 在 static/schools/png/）
 tests/                   单元测试（pytest，不联网）
 tools/shots.mjs          截图和检查（每套模板是否正好一页）
 tools/walk_fill.mjs      浏览器走查：从选模板到填写、AI 润色、换模板
+tools/walk_download.mjs  浏览器走查：首页到下载，真的点下载 PDF 和 Word
+tools/logo_png.mjs       把 SVG 校徽画成 PNG（Word 不认 SVG）
 ```
 
 ## 测试
@@ -46,9 +51,10 @@ tools/walk_fill.mjs      浏览器走查：从选模板到填写、AI 润色、�
 ```
 python -m pytest
 node tools/walk_fill.mjs <截图文件夹> <工作文件夹>
+node tools/walk_download.mjs <截图文件夹> <工作文件夹>
 ```
 
-测试不联网，AI 用假的回答；走查用替身 AI（`V2_FAKE_AI=1`）和空的数据文件夹。
+测试不联网，AI 用假的回答；其中一项会用这台电脑上的 Edge 真的生成一份 PDF（没有 Edge 或 Chrome 时跳过）。走查用替身 AI（`V2_FAKE_AI=1`）和空的数据文件夹。
 
 ## 许可证
 

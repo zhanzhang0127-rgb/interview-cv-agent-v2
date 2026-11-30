@@ -1,0 +1,16 @@
+<!doctype html>
+<!-- 只有一页简历、用来打印和生成 PDF 的页面。样式写在页面里，校徽和照片在 app.py 里换成内嵌的数据，
+     所以这个页面单独存成文件也能打开。标题就是下载的文件名（浏览器“另存为 PDF”时也用它）。 -->
+<html lang="{{ 'en' if lang == 'en' else 'zh-CN' }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ file_title }}</title>
+<style>
+{{ css | safe }}
+</style>
+</head>
+<body class="as-print">
+{% include "cv/sheet.html" %}
+</body>
+</html>

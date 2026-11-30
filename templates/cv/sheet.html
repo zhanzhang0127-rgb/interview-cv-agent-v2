@@ -1,4 +1,4 @@
-{#- 一页简历本身（不含 html 和 body），预览页、填写页的实时预览和以后的下载都用它。
+{#- 一页简历本身（不含 html 和 body），预览页、填写页的实时预览、下载页和打印（PDF）都用它。
     20 套模板共用这一个结构，样子由 sheet 上的类名（模板、抬头、标题、版式、装饰）决定。 -#}
 {%- macro emblem(s, cls="") -%}
 {%- set mark = s.short_en if lang == 'en' else s.short -%}

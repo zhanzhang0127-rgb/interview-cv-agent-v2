@@ -402,3 +402,19 @@ table.info .photo { width: 24mm; height: 31mm; margin: 0 auto; }
 .tpl-s10 { font-size: 9.4pt; }
 .tpl-s10 .who h1 { font-size: 21pt; color: var(--accent); }
 .tpl-s10 .sec { margin-top: 2mm; padding: 2mm 3.4mm 2.2mm; }
+
+/* ------------------------------------------------------------------ 打印和下载 PDF
+   纸张是 A4、不留边（边距由简历自己的内边距给）。内容超过一页时，每一页都留出上下边距，
+   一段经历不从中间切开，栏目标题不落在页底。底色和色带照样打印。 */
+@page { size: A4; margin: 0; }
+.sheet { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body.as-print { background: #fff; }
+body.as-print .sheet { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+@media print {
+  body.as-page, body.as-thumb { background: #fff; }
+  .page-bar { display: none; }
+  body.as-page .sheet { margin: 0; box-shadow: none; }
+  .sheet { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .entry, .sec li, .pairs dd, table.info, .basics, .side-school { break-inside: avoid; }
+  .sec h2, .pairs dt { break-after: avoid; }
+}
