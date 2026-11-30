@@ -31,6 +31,15 @@
 </div>
 {%- endmacro -%}
 
+{#- The school's full logo when there is one (emblem and name together), otherwise the emblem with the name set beside it. -#}
+{%- macro school_mark(s) -%}
+{%- if s.lockup -%}
+<img class="lockup-img" src="{{ url_for('static', filename=s.lockup) }}" alt="{{ s.en if lang == 'en' else s.zh }}">
+{%- else -%}
+{{ emblem(s) }}{{ school_names(s) }}
+{%- endif -%}
+{%- endmacro -%}
+
 {%- macro photo_box(cls="") -%}
 <div class="photo {{ cls }}"><img src="{{ url_for('static', filename='photo-placeholder.svg') }}" alt="{{ L.photo }}"></div>
 {%- endmacro -%}
@@ -71,7 +80,6 @@
 <div class="page-bar">
   <a class="back" href="{{ back_url }}">← 返回模板</a>
   <span class="bar-title">{{ t.name }}</span>
-  <span class="bar-note">示例内容是虚构的{% if school and not school.logo %}；校徽是占位图{% endif %}</span>
 </div>
 {%- endif %}
 
@@ -101,7 +109,11 @@
   {%- if H == 'official' %}
   <header class="cv-head">
     <div class="lockup-row">
+      {%- if school.lockup %}
+      <img class="lockup-img" src="{{ url_for('static', filename=school.lockup) }}" alt="{{ school.en if lang == 'en' else school.zh }}">
+      {%- else %}
       <div class="lockup">{{ emblem(school) }}<div class="lockup-names"><b>{{ school.en }}</b><span>{{ school.zh }}</span></div></div>
+      {%- endif %}
     </div>
     <div class="doc-title">{{ L.title }}</div>
   </header>
@@ -120,7 +132,7 @@
   </section>
   {%- elif H == 'grid' %}
   <header class="cv-head">
-    <div class="grid-top">{{ emblem(school) }}{{ school_names(school) }}<span class="doc-title">{{ L.doc }}</span></div>
+    <div class="grid-top">{{ school_mark(school) }}<span class="doc-title">{{ L.doc }}</span></div>
     <table class="info">
       <tr><th>{{ L.name }}</th><td>{{ cv.name }}</td><th>{{ L.intent }}</th><td>{{ cv.intent_short }}</td>
         {%- if photo %}<td class="photo-cell" rowspan="3">{{ photo_box() }}</td>{% endif %}</tr>
@@ -131,7 +143,7 @@
   {%- else %}
   <header class="cv-head">
     {%- if H in ('school', 'letterhead') %}
-    <div class="school-mark">{{ emblem(school) }}{{ school_names(school) }}</div>
+    <div class="school-mark">{{ school_mark(school) }}</div>
     {%- endif %}
     {%- if H in ('crest-center', 'academic') %}
     {{ emblem(school, 'crest') }}

@@ -67,6 +67,17 @@ body.as-page .sheet { margin: 24px auto 48px; box-shadow: 0 8px 28px rgba(0, 0, 
 .photo.round { width: 26mm; height: 26mm; border-radius: 50%; border: 0.9mm solid #fff; box-shadow: 0 0 0 0.3mm rgba(0, 0, 0, 0.08); }
 
 .emblem { display: block; flex: none; width: 14mm; height: 14mm; color: var(--accent); }
+img.emblem { object-fit: contain; }
+/* 学校的完整标志（校徽加校名），按高度缩放 */
+.lockup-img { display: block; flex: none; width: auto; height: 12mm; max-width: 100%; }
+.head-school.with-lockup .cv-head { grid-template-columns: 58mm 1fr 34mm; }
+.head-school .school-mark .lockup-img { width: 100%; height: auto; max-height: 13mm; }
+.head-letterhead .lockup-img { height: 12.5mm; }
+.grid-top .lockup-img { height: 11mm; }
+.lockup-row .lockup-img { height: 15mm; margin: 0 auto; }
+.tpl-s04 .lockup-row .lockup-img { height: 14mm; }
+/* 有颜色的顶栏上，校徽放在白底上才看得清 */
+.school-band img.emblem { padding: 0.8mm; border-radius: 2mm; background: #fff; }
 .school-names b { display: block; font-size: 12.5pt; letter-spacing: 1pt; line-height: 1.25; color: var(--accent); }
 .school-names small { display: block; margin-top: 0.4mm; font-size: 6.4pt; letter-spacing: 0.3pt; line-height: 1.3; text-transform: uppercase; color: var(--accent); }
 .lang-en .school-names b { font-size: 9.2pt; letter-spacing: 0; }

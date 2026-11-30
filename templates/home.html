@@ -9,12 +9,10 @@
 <body>
 <header class="topbar">
   <a class="brand" href="{{ url_for('home') }}"><span class="brand-mark" aria-hidden="true"></span>简历助手</a>
-  <span class="brand-tag">新版预览</span>
 </header>
 
 <main class="wrap home">
   <h1>写一份简历，从这里开始</h1>
-  <p class="lead">选一种开始的方式。不管选哪一种，下一步都是先挑一套模板。</p>
 
   <div class="entries" role="list">
     {%- for entry in entries %}
@@ -36,7 +34,7 @@
       {%- if entry.ready %}
       <span class="entry-go">开始 →</span>
       {%- else %}
-      <span class="entry-soon">还在做</span>
+      <span class="entry-soon">即将推出</span>
       {%- endif %}
     {%- if entry.ready %}</a>{% else %}</div>{% endif %}
     {%- endfor %}

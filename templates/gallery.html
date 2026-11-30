@@ -3,72 +3,60 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>选模板 · 简历助手</title>
+<title>简历模板 · 简历助手</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}?v={{ asset_version }}">
 </head>
 <body>
 <header class="topbar">
   <a class="brand" href="{{ url_for('home') }}"><span class="brand-mark" aria-hidden="true"></span>简历助手</a>
-  <span class="brand-tag">新版预览</span>
 </header>
 
 <main class="wrap">
   <div class="flowbar">
     <a class="back" href="{{ url_for('home') }}">← 返回首页</a>
-    <ol class="steps" aria-label="现在直接创建的步骤">
+    <ol class="steps" aria-label="步骤">
       <li class="now"><b>1</b>选模板</li>
       <li><b>2</b>填写</li>
       <li><b>3</b>下载</li>
     </ol>
   </div>
-  <h1>选一套模板</h1>
-  <p class="lead">先选这份简历拿来做什么，再挑一套喜欢的样子。示例里的人和经历都是虚构的；以后换模板，写好的内容不会丢。</p>
 
-  <nav class="purpose" aria-label="用途">
-    {%- for key, label in purposes.items() %}
-    <a class="purpose-btn{{ ' on' if state.purpose == key }}" href="{{ state_query(state, purpose=key) }}"
-       {%- if state.purpose == key %} aria-current="page"{% endif %}>
-      <strong>{{ label }}</strong>
-      <span>{{ '找实习、找工作' if key == 'job' else '读研、留学、校内项目申请（抬头带校徽）' }}</span>
-      <em>{{ counts[key] }} 套</em>
-    </a>
-    {%- endfor %}
-  </nav>
+  <h1>简历模板</h1>
 
-  <div class="options">
-    {%- if state.purpose == 'study' %}
-    <label class="option">
-      <span>学校</span>
-      <select id="school-select" data-base="{{ state_query(state, school='__SCHOOL__') }}">
-        {%- for s in schools %}
-        <option value="{{ s.id }}"{{ ' selected' if s.id == state.school }}>{{ s.zh }}</option>
-        {%- endfor %}
-      </select>
-    </label>
-    <div class="option">
-      <span>语言</span>
-      <div class="seg">
-        <a class="{{ 'on' if state.lang == 'zh' }}" href="{{ state_query(state, lang='zh') }}">中文</a>
-        <a class="{{ 'on' if state.lang == 'en' }}" href="{{ state_query(state, lang='en') }}">English</a>
+  <div class="toolbar">
+    <nav class="tabs" aria-label="用途">
+      {%- for key, label in purposes.items() %}
+      <a class="tab{{ ' on' if state.purpose == key }}" href="{{ state_query(state, purpose=key) }}"
+         {%- if state.purpose == key %} aria-current="page"{% endif %}>{{ label }}</a>
+      {%- endfor %}
+    </nav>
+    <div class="options">
+      {%- if state.purpose == 'study' %}
+      <label class="option">
+        <span>学校</span>
+        <select id="school-select" data-base="{{ state_query(state, school='__SCHOOL__') }}">
+          {%- for s in schools %}
+          <option value="{{ s.id }}"{{ ' selected' if s.id == state.school }}>{{ s.zh }}</option>
+          {%- endfor %}
+        </select>
+      </label>
+      <div class="option">
+        <span>语言</span>
+        <div class="seg">
+          <a class="{{ 'on' if state.lang == 'zh' }}" href="{{ state_query(state, lang='zh') }}">中文</a>
+          <a class="{{ 'on' if state.lang == 'en' }}" href="{{ state_query(state, lang='en') }}">English</a>
+        </div>
       </div>
-    </div>
-    {%- endif %}
-    <div class="option">
-      <span>照片</span>
-      <div class="seg">
-        <a class="{{ 'on' if state.photo }}" href="{{ state_query(state, photo=True) }}">放照片</a>
-        <a class="{{ 'on' if not state.photo }}" href="{{ state_query(state, photo=False) }}">不放</a>
+      {%- endif %}
+      <div class="option">
+        <span>照片</span>
+        <div class="seg">
+          <a class="{{ 'on' if state.photo }}" href="{{ state_query(state, photo=True) }}">放照片</a>
+          <a class="{{ 'on' if not state.photo }}" href="{{ state_query(state, photo=False) }}">不放</a>
+        </div>
       </div>
     </div>
   </div>
-
-  <p class="note">
-    {%- if state.purpose == 'job' -%}
-    求职模板照着常见求职网站的版式来做，每张卡片下面写明照着的是哪一套。
-    {%- else -%}
-    求学模板的抬头带学校校徽和校名，可以换学校、换中英文。校徽现在是画出来的占位图，学校颜色是近似色。
-    {%- endif -%}
-  </p>
 
   <div class="grid">
     {%- for t in templates %}
@@ -77,11 +65,7 @@
         <iframe src="{{ url_for('preview', template_id=t.id) }}{{ state_query(state) }}&amp;thumb=1"
                 loading="lazy" tabindex="-1" aria-hidden="true" title="{{ t.name }}"></iframe>
       </div>
-      <div class="card-body">
-        <strong>{{ t.name }}</strong>
-        <span class="desc">{{ t.desc }}</span>
-        <span class="ref">{{ t.ref }}</span>
-      </div>
+      <div class="card-body"><strong>{{ t.name }}</strong></div>
     </a>
     {%- endfor %}
   </div>

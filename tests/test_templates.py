@@ -28,7 +28,9 @@ def test_schools_include_xjtlu_and_fall_back_to_it():
 
 def test_gallery_shows_job_templates_first(client):
     page = client.get("/templates").get_data(as_text=True)
-    assert "选一套模板" in page and "求职" in page and "求学" in page
+    assert "简历模板" in page and "求职" in page and "求学" in page
+    for leftover in ("选一套模板", "套</em>", "找实习、找工作", "照着：", "新版预览"):
+        assert leftover not in page
     assert page.count('class="card"') == 10
     for template_id in JOB:
         assert "/preview/%s?" % template_id in page
@@ -47,7 +49,7 @@ def test_home_has_three_ways_in_and_only_create_works_now(client):
     for title in ("我已经有简历", "我还没有简历", "现在直接创建"):
         assert title in page
     assert page.count('class="entry ready"') == 1  # only 现在直接创建 is built
-    assert page.count("还在做") == 2
+    assert page.count("即将推出") == 2
     assert 'href="/templates"' in page
 
 
@@ -62,7 +64,7 @@ def test_official_school_template_follows_the_xjtlu_sample(client, lang, title, 
     page = client.get("/preview/s04?school=xjtlu&lang=%s" % lang).get_data(as_text=True)
     assert "head-official" in page and "layout-datecol" in page
     assert title in page and basics in page
-    assert "Xi&#39;an Jiaotong-Liverpool University" in page and "西交利物浦大学" in page
+    assert "schools/xjtlu-lockup.svg" in page  # the official XJTLU logo with both names
 
 
 @pytest.mark.parametrize("template_id", JOB)
@@ -87,8 +89,8 @@ def test_every_study_template_renders_in_both_languages(client, template_id, lan
         assert "Research Experience" in page
     else:
         assert "陈思远" in page and "西交利物浦大学" in page and "科研经历" in page
-    assert "XJTLU" in page  # the drawn emblem until the real logo is added
-    assert "--accent:#2d2a6e" in page
+    assert "schools/xjtlu-" in page  # the real XJTLU logo files
+    assert "--accent:#00084d" in page
 
 
 @pytest.mark.parametrize("school", [school["id"] for school in schools.SCHOOLS])

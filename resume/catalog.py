@@ -165,6 +165,8 @@ def page_context(template, state):
     classes += ["deco-" + item for item in template["deco"]]
     if state["photo"]:
         classes.append("with-photo")
+    if school and school.get("lockup"):
+        classes.append("with-lockup")
     return {
         "t": template,
         "cv": cv,
