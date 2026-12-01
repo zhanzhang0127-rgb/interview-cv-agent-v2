@@ -80,7 +80,8 @@ def check(entry, section, result):
         raise ai.PolishError("AI 的改写里出现了你没写过的数字，没有采用，请再试一次。")
     if any(word in joined.lower() and word not in source.lower() for word in ai.STRONG_WORDS):
         raise ai.PolishError("AI 的改写用了夸大的词，没有采用，请再试一次。")
-    limit = min(max(len(original) + 2, 4), 5) if section in ENRICH else min(len(original) + 1, 5)
+    # research may be filled out to 4 lines; an internship may be split into its tasks (a long line often holds several)
+    limit = min(max(len(original) + 2, 4), 5) if section in ENRICH else min(max(len(original) + 1, 3), 5)
     if len(lines) > limit:
         raise ai.PolishError("AI 的改写比原文多出太多条，没有采用，请再试一次。")
 

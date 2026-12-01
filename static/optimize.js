@@ -58,6 +58,29 @@
   frame.addEventListener("load", fitPreview);
   window.addEventListener("resize", fitPreview);
 
+  // 优化前 / 优化后: the CV as it was before the first accepted optimisation, and as it is now.
+  var compare = document.getElementById("compare");
+  var view = "after";
+
+  function showView(next) {
+    view = next;
+    compare.querySelectorAll("button").forEach(function (button) {
+      var on = button.getAttribute("data-view") === next;
+      button.classList.toggle("on", on);
+      button.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    frame.src = data.sheetUrl + (next === "before" ? "?v=before" : "");
+  }
+
+  compare.querySelectorAll("button").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var next = button.getAttribute("data-view");
+      if (next !== view) {
+        showView(next);
+      }
+    });
+  });
+
   // ------------------------------------------------------------------ the score and the checks
 
   function renderReview(review) {
@@ -195,7 +218,12 @@
       out.appendChild(make("p", "opt-why", "改了什么：" + answer.why.join("；")));
     }
     if (answer.ask && answer.ask.length) {
-      out.appendChild(make("p", "opt-ask", "可以补充：" + answer.ask.join("；")));
+      var ask = make("div", "opt-ask");
+      ask.appendChild(make("b", "", "可以补充"));
+      answer.ask.forEach(function (question) {
+        ask.appendChild(make("span", "", question));
+      });
+      out.appendChild(ask);
     }
     var actions = make("div", "polish-actions");
     var accept = make("button", "btn primary small", "采用");
@@ -249,11 +277,16 @@
       return;
     }
     entry.text = lines.join("\n");
-    var body = { sections: {} };
+    var body = { sections: {}, keep_before: true };
     body.sections[section] = data.sections[section];
     postJson(data.saveUrl, body).then(function (result) {
       if (result.ok) {
-        showSheet(result.sheet);
+        compare.hidden = false;
+        if (view === "before") {
+          showView("after");
+        } else {
+          showSheet(result.sheet);
+        }
         var old = card.querySelector(".opt-lines");
         old.innerHTML = "";
         lines.forEach(function (line) {

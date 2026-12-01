@@ -164,6 +164,16 @@ try {
   log("   preview updated:", afterUse.includes("【优化】"), "| removed line kept out:", !afterUse.includes("【AI 补充】"));
   await js(`document.querySelector(".opt-item").scrollIntoView({ block: "start" })`);
   await shot("03_采用以后_预览和评分更新");
+
+  // 3b. 优化前 / 优化后: the switch appears after the first 采用 and shows the draft as it was
+  if (await js(`document.getElementById("compare").hidden`)) note("the 优化前 / 优化后 switch did not appear after 采用");
+  await js(`document.querySelector('#compare button[data-view="before"]').click()`);
+  await until(`(() => { const d = document.getElementById("preview-frame").contentDocument; const s = d && d.querySelector(".sheet"); return s && s.innerText.includes("跟着老师整理宿舍的用电数据") && !s.innerText.includes("【优化】"); })()`, "the CV before optimising");
+  await sleep(300);
+  await shot("03b_优化前");
+  await js(`document.querySelector('#compare button[data-view="after"]').click()`);
+  await until(`(() => { const d = document.getElementById("preview-frame").contentDocument; const s = d && d.querySelector(".sheet"); return s && s.innerText.includes("【优化】"); })()`, "the CV after optimising");
+  log("3b. 优化前 / 优化后 switch works");
   await js("window.scrollTo(0, 0)");
 
   // 4. a research degree weighs research more: the score changes

@@ -107,6 +107,10 @@
     <section class="preview-panel" aria-label="简历预览">
       <div class="preview-head">
         <strong>{{ template.name }}</strong>
+        <div class="seg compare" id="compare" role="group" aria-label="对照"{% if not has_before %} hidden{% endif %}>
+          <button type="button" data-view="before" aria-pressed="false">优化前</button>
+          <button type="button" data-view="after" class="on" aria-pressed="true">优化后</button>
+        </div>
         <a href="{{ gallery_url }}">换模板</a>
       </div>
       <div class="preview-box" id="preview-box">
@@ -124,6 +128,7 @@
   "lang": doc.lang,
   "editUrl": edit_url,
   "saveUrl": url_for('save', cv_id=doc.id),
+  "sheetUrl": url_for('sheet', cv_id=doc.id),
   "reviewUrl": url_for('review_json', cv_id=doc.id),
   "itemUrl": url_for('optimize_item', cv_id=doc.id),
   "settingsUrl": url_for('settings', back=url_for('optimize_page', cv_id=doc.id))

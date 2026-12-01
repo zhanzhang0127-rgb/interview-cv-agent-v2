@@ -15,7 +15,7 @@ from flask import Flask, abort, jsonify, redirect, render_template, request, sen
 
 from resume import ai, catalog, export, fields, optimize, review, schools, store, word
 
-ASSET_VERSION = "v2-08"
+ASSET_VERSION = "v2-10"
 DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 # Three real templates on the home page (the made-up student; the same pages the gallery shows).
 SHOWCASE = (
@@ -169,6 +169,8 @@ def create_app():
     @app.get("/cv/<cv_id>/sheet")
     def sheet(cv_id):
         doc = load_or_404(cv_id)
+        if request.args.get("v") == "before" and doc.get("before_optimize"):
+            doc = dict(doc, sections=doc["before_optimize"])
         return render_template("cv/page.html", thumb=True, back_url="", use_url="", **sheet_context(doc))
 
     @app.post("/cv/<cv_id>/save")
@@ -239,6 +241,7 @@ def create_app():
             gallery_url=url_for("gallery") + state_query(cv_state(doc)),
             download_url=url_for("download", cv_id=cv_id),
             has_key=bool(store.api_key()) or os.environ.get("V2_FAKE_AI") == "1",
+            has_before=bool(doc.get("before_optimize")),
         )
 
     @app.get("/cv/<cv_id>/review")

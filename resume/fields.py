@@ -8,6 +8,7 @@
 - text：一段话（自我评价）。
 """
 
+import copy
 import time
 
 from . import schools, store
@@ -105,8 +106,12 @@ def _clip(value, limit):
 
 
 def apply_edits(doc, payload):
-    """Copy the posted basics, sections and photo switch into the saved CV; anything unknown is ignored."""
+    """Copy the posted basics, sections and photo switch into the saved CV; anything unknown is ignored.
+    keep_before (sent when an AI optimisation is accepted) keeps the sections as they were, once, so the
+    optimise page can show the CV before and after."""
     payload = payload if isinstance(payload, dict) else {}
+    if payload.get("keep_before") and not doc.get("before_optimize"):
+        doc["before_optimize"] = copy.deepcopy(doc["sections"])
     basics = payload.get("basics")
     if isinstance(basics, dict):
         for key in BASIC_FIELDS:

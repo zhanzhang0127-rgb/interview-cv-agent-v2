@@ -93,11 +93,19 @@ def is_english(text):
 ZH_LEADS = ("用", "使用", "利用", "运用", "通过", "基于", "针对", "根据", "结合", "借助", "将", "把", "对", "为", "在", "从", "按")
 
 
+def _en_verb(word):
+    """A past or base form we know, any -ed word, or the -ing form of a known verb (ongoing work: "Measuring …")."""
+    if word in EN_VERBS or (len(word) > 4 and word.endswith("ed")):
+        return True
+    stem = word[:-3] if word.endswith("ing") else ""
+    return len(stem) > 2 and (stem in EN_VERBS or stem + "e" in EN_VERBS or stem[:-1] in EN_VERBS)
+
+
 def verb_first(line):
     if is_english(line):
         match = re.match(r"[\"“(]*([A-Za-z][A-Za-z'-]*)", line)
         word = match.group(1).lower() if match else ""
-        return bool(word) and not PASSIVE.match(line) and (word in EN_VERBS or (len(word) > 4 and word.endswith("ed")))
+        return bool(word) and not PASSIVE.match(line) and _en_verb(word)
     if line.startswith(ZH_VERBS):
         return True
     if line.startswith(ZH_LEADS):

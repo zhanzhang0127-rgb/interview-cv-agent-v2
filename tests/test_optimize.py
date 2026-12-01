@@ -227,3 +227,58 @@ def test_course_projects_are_not_asked_for_a_supervisor(client):
         {"title": "校园用电数据分析", "role": "研究助理", "start": "2024.06", "end": "2024.08", "text": "整理用电数据\n绘制趋势图"}]}})
     supervisor = {c["id"]: c for c in review.score(store.load_cv(cv_id))["checks"]}["supervisor"]
     assert supervisor["applicable"] is True and supervisor["passed"] is False
+
+
+# ---------------------------------------------------------------------- rule set v3 and 优化前 / 优化后 (2026-12-01)
+
+def test_the_rules_ask_for_full_lines_and_using_every_detail():
+    for track in ("taught", "research"):
+        prompt = optimize.system_prompt(track)
+        assert "第 3 版" in prompt and "先把原文用足" in prompt and "写足" in prompt
+        assert "一个都不能丢" in prompt and "只用原文，但要写足" in prompt
+
+
+@pytest.mark.parametrize("line, expected", [
+    ("Measuring cytokine levels in mouse lung samples by ELISA", True),   # ongoing work
+    ("Investigating cytokine changes in allergic asthma", True),
+    ("Reviewing the literature on allergic asthma", True),
+    ("Ongoing project on asthma", False),
+])
+def test_ongoing_work_may_open_with_an_ing_verb(line, expected):
+    assert review.verb_first(line) is expected
+
+
+def test_a_long_internship_line_may_be_split_into_its_tasks():
+    entry = {"title": "示例公司", "role": "实习生", "text": "负责汇总门店数据，做周报给经理，还整理了会员记录"}
+    three = {"lines": [{"text": text, "added": False} for text in ("汇总门店数据", "撰写周报提交经理", "整理会员记录")]}
+    optimize.check(entry, "intern", three)  # one line holding three tasks becomes three lines
+    four = {"lines": three["lines"] + [{"text": "多出来的一条", "added": False}]}
+    with pytest.raises(optimize.ai.PolishError):
+        optimize.check(entry, "intern", four)
+
+
+def test_accepting_an_optimisation_keeps_the_cv_as_it_was_once(client):
+    cv_id = create(client)
+    fill(client, cv_id)
+    page = client.get("/cv/%s/optimize" % cv_id).get_data(as_text=True)
+    assert re.search(r'id="compare"[^>]*hidden', page)  # nothing accepted yet: no 优化前 / 优化后
+    research = dict(FILLED["sections"]["research"][0], text="新的第一条\n新的第二条")
+    assert client.post("/cv/%s/save" % cv_id, json={"sections": {"research": [research]}, "keep_before": True}).status_code == 200
+    research["text"] = "再改一次"
+    client.post("/cv/%s/save" % cv_id, json={"sections": {"research": [research]}, "keep_before": True})
+    doc = store.load_cv(cv_id)
+    assert doc["sections"]["research"][0]["text"] == "再改一次"
+    assert doc["before_optimize"]["research"][0]["text"] == FILLED["sections"]["research"][0]["text"]
+    before = client.get("/cv/%s/sheet?v=before" % cv_id).get_data(as_text=True)
+    now = client.get("/cv/%s/sheet" % cv_id).get_data(as_text=True)
+    assert "整理两个学期的宿舍用电数据" in before and "再改一次" not in before
+    assert "再改一次" in now and "整理两个学期的宿舍用电数据" not in now
+    page = client.get("/cv/%s/optimize" % cv_id).get_data(as_text=True)
+    assert not re.search(r'id="compare"[^>]*hidden', page) and "优化前" in page and "优化后" in page
+
+
+def test_ordinary_saves_do_not_touch_the_before_copy(client):
+    cv_id = create(client)
+    fill(client, cv_id)
+    assert "before_optimize" not in store.load_cv(cv_id)
+    assert client.get("/cv/%s/sheet?v=before" % cv_id).status_code == 200  # no copy yet: the CV as it is
