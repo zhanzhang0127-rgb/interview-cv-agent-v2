@@ -1,4 +1,4 @@
-// 浏览器走查：首页 → 现在直接创建 → 选模板 → 填写 → 下载（PDF、Word）。
+// 浏览器走查：首页 → 新建简历 → 选模板 → 填写 → 下载（PDF、Word）。
 // 启动本程序（替身 AI、空的数据文件夹，不联网），用无界面的 Edge 像学生一样点一遍，每一步检查并截图；
 // 下载的 PDF 和 Word 也存进截图文件夹。
 // 用法：node tools/walk_download.mjs <截图文件夹> <工作文件夹>
@@ -141,9 +141,9 @@ try {
   await until(`[...document.querySelectorAll(".paper iframe")].every((f) => f.contentDocument && f.contentDocument.querySelector(".sheet"))`, "the three template pictures");
   const ways = await js(`[...document.querySelectorAll(".way strong")].map((s) => s.textContent)`);
   log("1. home:", ways.join(" / "));
-  if (ways[0] !== "现在直接创建") note("现在直接创建 is not the first way in");
-  if ((await js(`document.querySelectorAll(".way.ready").length`)) !== 1) note("more or less than one way in works");
-  if ((await js(`document.querySelectorAll(".way-soon").length`)) !== 2) note("the two ways not built yet are not marked 即将推出");
+  if (ways[0] !== "新建简历") note("新建简历 is not the first way in");
+  if ((await js(`document.querySelectorAll(".way.ready").length`)) !== 2) note("not exactly two ways in work (新建、导入)");
+  if ((await js(`document.querySelectorAll(".way-soon").length`)) !== 1) note("对话创建 is not marked 即将上线");
   if (!(await noSideScroll())) note("the home page scrolls sideways at 1888 wide");
   if (!(await js(`document.documentElement.scrollHeight <= window.innerHeight + 1`))) note("the home page does not fit one screen at 1888×912");
   await shot("01_首页");
@@ -155,7 +155,7 @@ try {
   await shot("03_首页_手机宽度");
   await size(1888, 912);
 
-  // 2. 现在直接创建 → choose the formal XJTLU template → fill-in page
+  // 2. 新建简历 → choose the formal XJTLU template → fill-in page
   await js(`document.querySelector(".way.ready").click()`);
   await until(`location.pathname === "/templates" && document.querySelectorAll(".card").length === 10`, "template page");
   await send("Page.navigate", { url: BASE + "/templates?purpose=study&school=xjtlu&lang=zh&photo=0" });

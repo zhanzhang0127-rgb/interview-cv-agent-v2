@@ -75,6 +75,7 @@ def new_cv(template, school_id, lang, photo):
         "school": school_id if study else "",
         "lang": lang if study else "zh",
         "photo": bool(photo),
+        "flow": "create",
         "study_track": "taught",
         "basics": {key: "" for key in BASIC_FIELDS},
         "sections": sections,
@@ -199,7 +200,7 @@ def to_view(doc):
                 if not any(str(row.get(field, "")).strip() for field in EDU_FIELDS):
                     continue
                 gpa = row.get("gpa", "").strip()
-                if gpa and not gpa.upper().startswith("GPA"):
+                if gpa[:1].isdigit():
                     gpa = "GPA " + gpa
                 courses = row.get("courses", "").strip()
                 entries.append({

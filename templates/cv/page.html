@@ -19,6 +19,7 @@
     <input type="hidden" name="school" value="{{ school.id if school else '' }}">
     <input type="hidden" name="lang" value="{{ lang }}">
     <input type="hidden" name="photo" value="{{ '1' if photo else '0' }}">
+    <input type="hidden" name="flow" value="{{ flow | default('create') }}">
     <button type="submit" class="use-btn">用这套模板</button>
   </form>
   {%- endif %}

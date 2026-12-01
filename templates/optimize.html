@@ -14,10 +14,10 @@
 
 <main class="editor-wrap">
   <div class="flowbar">
-    <a class="back" href="{{ edit_url }}">← 返回填写</a>
+    <a class="back" href="{{ edit_url }}">{{ '← 返回修改' if doc.flow == 'import' else '← 返回填写' }}</a>
     <ol class="steps" aria-label="步骤">
       <li class="done"><a href="{{ gallery_url }}"><b>✓</b>选模板</a></li>
-      <li class="done"><a href="{{ edit_url }}"><b>✓</b>填写</a></li>
+      <li class="done"><a href="{{ edit_url }}"><b>✓</b>{{ '导入' if doc.flow == 'import' else '填写' }}</a></li>
       <li class="now" aria-current="step"><b>3</b>优化</li>
       <li><a href="{{ download_url }}"><b>4</b>下载</a></li>
     </ol>
@@ -84,7 +84,7 @@
         <article class="opt-item" data-section="{{ item.section }}" data-index="{{ item.index }}">
           <header><span class="opt-tag">{{ item.section_name }}</span><strong>{{ item.title }}</strong>{% if item.role %}<span class="opt-role">{{ item.role }}</span>{% endif %}</header>
           <ul class="opt-lines">{% for line in item.lines %}<li>{{ line }}</li>{% endfor %}</ul>
-          <div class="opt-actions"><button type="button" class="btn ai small opt-go">AI 优化</button></div>
+          <div class="opt-actions"><button type="button" class="btn ai small opt-go">AI 优化</button><button type="button" class="btn ghost small opt-edit">自己改</button></div>
           <div class="opt-out" hidden></div>
         </article>
         {%- else %}
@@ -99,7 +99,7 @@
       {%- endif %}
 
       <div class="step-nav">
-        <a class="btn ghost" href="{{ edit_url }}">上一步：填写</a>
+        <a class="btn ghost" href="{{ edit_url }}">{{ '上一步：修改' if doc.flow == 'import' else '上一步：填写' }}</a>
         <a class="btn primary" href="{{ download_url }}" id="go-download">下一步：下载</a>
       </div>
     </section>

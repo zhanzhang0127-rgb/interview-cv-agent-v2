@@ -1,6 +1,6 @@
 # 简历助手（新版 V2）
 
-> **English summary.** A rebuilt, simpler CV maker for students, written from scratch. The home page offers three ways to start; "create now" is built: pick a purpose (job or study) and one of ten templates, then fill the CV in step by step on the left while the chosen template updates on the right. Study templates carry the university's logo and come in Chinese and English. Entries can be polished by AI (DeepSeek); a suggestion replaces the text only when the student accepts it, and suggestions that add numbers or inflated words are refused. For study CVs, an optimisation step scores the CV against patterns found in 79 public CVs and rewrites entries with our own rule set (one for taught master's, one for research degrees); once a rewrite is accepted, the preview can switch between the CV before and after optimisation. The last step shows the CV as it will be saved and downloads it as a one-page A4 PDF (printed by the computer's Edge or Chrome) or as an editable Word file laid out like the chosen template, or prints it. The earlier interview-first prototype (V1) lives in its own repository.
+> **English summary.** A rebuilt, simpler CV maker for students, written from scratch. The home page offers three ways to start; two are built. "New CV": pick a purpose (job or study) and one of ten templates, then fill the CV in step by step on the left while the chosen template updates on the right. "Import CV": pick a template, then import a PDF, Word (.docx), TXT or Markdown file, or paste any text; the text is split into the template's sections on the student's machine (no AI), and anything not recognised is listed for the student to place. Study templates carry the university's logo and come in Chinese and English. Entries can be polished by AI (DeepSeek); a suggestion replaces the text only when the student accepts it, and suggestions that add numbers or inflated words are refused. For study CVs, an optimisation step scores the CV against patterns found in 79 public CVs and rewrites entries with our own rule set (one for taught master's, one for research degrees); once a rewrite is accepted, the preview can switch between the CV before and after optimisation. The last step shows the CV as it will be saved and downloads it as a one-page A4 PDF (printed by the computer's Edge or Chrome) or as an editable Word file laid out like the chosen template, or prints it. The earlier interview-first prototype (V1) lives in its own repository.
 
 ## 运行
 
@@ -10,7 +10,9 @@
 
 AI 润色要用 DeepSeek 的 Key：在页面右上角「AI 设置」里填，或者设环境变量 `DEEPSEEK_API_KEY`。
 
-## 现在能用的：现在直接创建
+## 现在能用的：新建简历、导入简历
+
+首页有三个入口：**新建简历**、**导入简历**、对话创建（即将上线）。两个能用的入口都是四步：选模板 → 填写（或导入）→ 优化 → 下载。
 
 1. **选模板：** 先选求职或求学，再从 10 套模板里挑。求学模板可以换学校（西交利物浦大学、利物浦大学、北京大学、清华大学、复旦大学、浙江大学、上海交通大学）和中英文。点开预览，点「用这套模板」。
 2. **填写：** 左边一步一步填，每一步只填一块：
@@ -18,12 +20,19 @@ AI 润色要用 DeepSeek 的 Key：在页面右上角「AI 设置」里填，或
    - 求学：基本信息、教育经历、科研经历、学术成果、实习经历、获奖荣誉、技能与语言、课外活动。
 
    右边实时显示选好的模板。改动自动保存。可以上传照片，放不放由自己定。填到一半可以换模板，内容不丢。
+
+   **导入简历时，这一步是「导入」：**
+   - 拖入或选择 PDF、Word（.docx）、TXT、Markdown 文件（不超过 8 MB），或者直接粘贴任何文字。
+   - 程序在本机按标题、日期和常见写法拆成栏目，不调用 AI，也不发到网上：姓名、电话、邮箱、教育（GPA、课程）、每段经历的名称、角色、时间、地点和要点，以及获奖、技能、学术成果、课外活动。
+   - 导入以后先到「导入结果」：每个栏目认出了多少；认不出来的内容不丢，预选一个最可能的栏目，点「放入」或「忽略」；可以查看原文。再一步一步核对修改，和新建简历的填写页一样。
+   - 旧版 .doc、扫描件、加密 PDF 读不出文字，会提示改用 .docx 或粘贴文字。
 3. **AI 润色：** 每段经历和自我评价旁边有「AI 润色」。只发这一段文字和栏目名，不发姓名、电话、邮箱。AI 给出改写，点「采用」才替换；改写里出现原文没有的数字或夸大的词，就不采用。
 4. **优化（求学简历）：** 填完点「下一步：优化」。
    - **评分：** 把简历和 79 份样本的共同点逐项对照（样本和统计在本机的产品迭代记录里），每一项写明依据；没做到的点一下回到对应的填写步骤。
    - **AI 优化：** 按我们从样本里总结的规则改写每段科研和实习经历：每条写出做了什么、怎么做、做出了什么，原文里的信息一个不丢。规则在 `resume/rules/`，分「授课型硕士」和「研究型硕士或博士」两套。
    - **优化前 / 优化后：** 采用过一次以后，预览上方可以切换，看整页简历改之前和改之后的样子。
    - **底线：** 学校、成绩、公司、时间和数字不改不编；科研和项目经历可以补全写法，补上的行标「AI 补充」，留不留由学生决定。
+   - **自己改：** 每段经历也可以自己改写；AI 给出的每一行都能先改再采用。
    - **求职简历：** 优化规则还没做，优化页写“即将推出”。
 5. **下载：** 优化页点「下一步：下载」。下载页左边是下载以后的样子，右边下载 PDF（一页 A4）或 Word（按所选模板排，可以接着改），也可以直接打印。超过一页、选了放照片却没上传时会提示。
 
@@ -41,18 +50,20 @@ resume/fields.py         每种用途要填的栏目；把填的内容排成简�
 resume/ai.py             AI 润色和检查
 resume/store.py          保存简历、照片和设置
 resume/sample.py         模板预览用的虚构学生
+resume/importer.py       导入：读 PDF、Word、TXT、Markdown；在本机拆成栏目；放入没认出来的内容
 resume/review.py         优化：和样本逐项对照的评分
 resume/optimize.py       优化：按规则让 AI 改写一段经历，并检查改写
 resume/rules/            优化规则（求学：公共规则、授课型、研究型、输出格式）和样本统计
 resume/export.py         下载：打印用的页面、用 Edge 或 Chrome 生成 PDF、文件名
 resume/word.py           下载：按模板排的 Word 版（python-docx）
-templates/               首页、模板页、填写页、下载页、AI 设置、一页简历（cv/sheet.html）、打印页（cv/print.html）
+templates/               首页、模板页、导入页、填写页、优化页、下载页、AI 设置、一页简历（cv/sheet.html）、打印页（cv/print.html）
 static/                  页面样式、各页脚本、校徽（static/schools/，Word 用的 PNG 在 static/schools/png/）
-tests/                   单元测试（pytest，不联网）
+tests/                   单元测试（pytest，不联网）；tests/fixtures/ 里是自己模板导出的两份虚构简历 PDF，测导入用
 tools/shots.mjs          截图和检查（每套模板是否正好一页）
 tools/walk_fill.mjs      浏览器走查：从选模板到填写、AI 润色、换模板
 tools/walk_download.mjs  浏览器走查：首页到下载，真的点下载 PDF 和 Word
 tools/walk_optimize.mjs  浏览器走查：优化页的评分、AI 优化、采用、换申请类型
+tools/walk_import.mjs    浏览器走查：首页 → 导入简历 → 粘贴、放入 → 导入 PDF → 核对 → 优化（自己改）→ 下载
 tools/logo_png.mjs       把 SVG 校徽画成 PNG（Word 不认 SVG）
 tools/demo_server.py     演示：另开一份程序（端口 5057、临时数据），放进虚构学生的完整初稿和事先按规则写好的改写
 ```
@@ -64,6 +75,7 @@ python -m pytest
 node tools/walk_fill.mjs <截图文件夹> <工作文件夹>
 node tools/walk_download.mjs <截图文件夹> <工作文件夹>
 node tools/walk_optimize.mjs <截图文件夹> <工作文件夹>
+node tools/walk_import.mjs <截图文件夹> <工作文件夹>
 ```
 
 测试不联网，AI 用假的回答；其中一项会用这台电脑上的 Edge 真的生成一份 PDF（没有 Edge 或 Chrome 时跳过）。走查用替身 AI（`V2_FAKE_AI=1`）和空的数据文件夹。

@@ -13,9 +13,9 @@ from urllib.parse import urlencode
 
 from flask import Flask, abort, jsonify, redirect, render_template, request, send_file, url_for
 
-from resume import ai, catalog, export, fields, optimize, review, schools, store, word
+from resume import ai, catalog, export, fields, importer, optimize, review, schools, store, word
 
-ASSET_VERSION = "v2-10"
+ASSET_VERSION = "v2-11"
 DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 # Three real templates on the home page (the made-up student; the same pages the gallery shows).
 SHOWCASE = (
@@ -27,7 +27,7 @@ SHOWCASE = (
 
 def create_app():
     app = Flask(__name__)
-    app.config["MAX_CONTENT_LENGTH"] = 4 * 1024 * 1024
+    app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
 
     def state_query(state, **changes):
         """The address query for this gallery state, with some values changed."""
@@ -40,6 +40,8 @@ def create_app():
         }
         if merged.get("cv"):
             query["cv"] = merged["cv"]
+        elif merged.get("flow") == "import":
+            query["flow"] = "import"
         return "?" + urlencode(query)
 
     app.jinja_env.globals.update(state_query=state_query, asset_version=ASSET_VERSION)
@@ -52,7 +54,13 @@ def create_app():
 
     def cv_state(doc):
         return {"purpose": doc["purpose"], "lang": doc["lang"], "school": doc["school"] or schools.DEFAULT_SCHOOL,
-                "photo": doc["photo"], "cv": doc["id"]}
+                "photo": doc["photo"], "cv": doc["id"], "flow": doc.get("flow", "create")}
+
+    def step_two(doc):
+        """Where step 2 is for this CV: the import page until something was imported, then the fill-in page."""
+        if doc.get("flow") == "import" and not doc.get("import"):
+            return url_for("import_page", cv_id=doc["id"])
+        return url_for("edit", cv_id=doc["id"])
 
     def photo_url(doc):
         path = store.photo_file(doc["id"])
@@ -94,10 +102,11 @@ def create_app():
     @app.get("/")
     def home():
         return render_template("home.html", entries=[
-            {"id": "create", "title": "现在直接创建", "desc": "选模板，边填边看", "ready": True,
+            {"id": "create", "title": "新建简历", "desc": "选择模板，分步填写，实时预览", "ready": True,
              "href": url_for("gallery")},
-            {"id": "import", "title": "我已经有简历", "desc": "导入简历，逐条改好", "ready": False, "href": ""},
-            {"id": "chat", "title": "我还没有简历", "desc": "一问一答，想起做过的事", "ready": False, "href": ""},
+            {"id": "import", "title": "导入简历", "desc": "上传 PDF、Word 或 TXT，换上新模板再优化", "ready": True,
+             "href": url_for("gallery") + "?flow=import"},
+            {"id": "chat", "title": "对话创建", "desc": "回答几个问题，整理出你的经历", "ready": False, "href": ""},
         ], showcase=[url_for("preview", template_id=template_id) + "?thumb=1&" + query
                      for template_id, query in SHOWCASE])
 
@@ -110,7 +119,7 @@ def create_app():
             templates=catalog.for_purpose(state["purpose"]),
             purposes=catalog.PURPOSES,
             schools=schools.SCHOOLS,
-            back_url=url_for("edit", cv_id=state["cv"]) if state["cv"] else url_for("home"),
+            back_url=step_two(store.load_cv(state["cv"])) if state["cv"] else url_for("home"),
         )
 
     @app.get("/preview/<template_id>")
@@ -125,6 +134,7 @@ def create_app():
             thumb=request.args.get("thumb") == "1",
             back_url=url_for("gallery") + state_query(state),
             use_url=use_url,
+            flow=state["flow"],
             **catalog.page_context(template, state),
         )
 
@@ -134,8 +144,9 @@ def create_app():
     def create_cv():
         template, school, lang, photo = read_choice(request.form)
         doc = fields.new_cv(template, school, lang, photo)
+        doc["flow"] = "import" if request.form.get("flow") == "import" else "create"
         store.save_cv(doc)
-        return redirect(url_for("edit", cv_id=doc["id"]))
+        return redirect(step_two(doc))
 
     @app.post("/cv/<cv_id>/template")
     def change_template(cv_id):
@@ -147,7 +158,7 @@ def create_app():
                    lang=lang if template["purpose"] == "study" else "zh")
         fields.follow_school(doc)
         store.save_cv(doc)
-        return redirect(url_for("edit", cv_id=cv_id))
+        return redirect(step_two(doc))
 
     @app.get("/cv/<cv_id>")
     def edit(cv_id):
@@ -162,6 +173,8 @@ def create_app():
             gallery_url=url_for("gallery") + state_query(state),
             download_url=url_for("download", cv_id=cv_id),
             optimize_url=url_for("optimize_page", cv_id=cv_id),
+            import_url=url_for("import_page", cv_id=cv_id),
+            place_url=url_for("import_place", cv_id=cv_id),
             has_photo=bool(store.photo_file(cv_id)),
             has_key=bool(store.api_key()) or os.environ.get("V2_FAKE_AI") == "1",
         )
@@ -218,6 +231,68 @@ def create_app():
             abort(404)
         return send_file(path, max_age=0)
 
+    # ------------------------------------------------------------------ step 2 of 导入简历: import a file or text
+
+    @app.get("/cv/<cv_id>/import")
+    def import_page(cv_id):
+        doc = load_or_404(cv_id)
+        template = catalog.get(doc["template"]) or catalog.TEMPLATES[0]
+        state = cv_state(doc)
+        return render_template(
+            "import.html",
+            doc=doc,
+            template=template,
+            imported=doc.get("import"),
+            gallery_url=url_for("gallery") + state_query(state),
+            sample_url=url_for("preview", template_id=template["id"]) + "?thumb=1&" + urlencode({
+                "purpose": doc["purpose"], "school": state["school"], "lang": doc["lang"],
+                "photo": "1" if doc["photo"] else "0"}),
+            edit_url=url_for("edit", cv_id=cv_id),
+            optimize_url=url_for("optimize_page", cv_id=cv_id),
+            download_url=url_for("download", cv_id=cv_id),
+            max_mb=importer.MAX_BYTES // (1024 * 1024),
+        )
+
+    @app.post("/cv/<cv_id>/import")
+    def import_file(cv_id):
+        doc = load_or_404(cv_id)
+        upload = request.files.get("file")
+        if upload is not None and upload.filename:
+            name = upload.filename
+            text, error = importer.read_file(name, upload.read(importer.MAX_BYTES + 1))
+        else:
+            name = ""
+            text = importer.tidy(request.form.get("text", ""))[:importer.MAX_CHARS]
+            error = "" if text.strip() else importer.ERR_PASTE
+        if error:
+            return jsonify(ok=False, error=error)
+        importer.apply(doc, importer.parse(text, doc["purpose"]), name, text)
+        doc["flow"] = "import"
+        store.save_cv(doc)
+        return jsonify(ok=True, next=url_for("edit", cv_id=cv_id))
+
+    @app.post("/cv/<cv_id>/import/place")
+    def import_place(cv_id):
+        """Put one block the import could not place into a section (or drop it)."""
+        doc = load_or_404(cv_id)
+        payload = request.get_json(silent=True) or {}
+        try:
+            index = int(payload.get("index", -1))
+        except (TypeError, ValueError):
+            index = -1
+        if not importer.place(doc, index, str(payload.get("section") or "")):
+            return jsonify(ok=False, error="找不到这段内容，请刷新页面再试。")
+        store.save_cv(doc)
+        return jsonify(ok=True, sections=doc["sections"], unassigned=doc["import"]["unassigned"],
+                       sheet=render_template("cv/sheet.html", **sheet_context(doc)))
+
+    @app.errorhandler(413)
+    def too_large(error):
+        if request.path.endswith("/import") or request.path.endswith("/photo"):
+            message = importer.ERR_BIG if request.path.endswith("/import") else "照片太大了，换一张小一点的。"
+            return jsonify(ok=False, error=message), 413
+        return error
+
     # ------------------------------------------------------------------ step 3: optimise (study CVs)
 
     def track_of(doc, asked=None):
@@ -236,7 +311,8 @@ def create_app():
             items=review.items(doc) if doc["purpose"] == "study" else [],
             tracks=review.TRACKS,
             track=track,
-            step_keys=["basics"] + [section["key"] for section in fields.SECTIONS[doc["purpose"]]],
+            step_keys=(["import"] if doc.get("import") else []) + ["basics"]
+            + [section["key"] for section in fields.SECTIONS[doc["purpose"]]],
             edit_url=url_for("edit", cv_id=cv_id),
             gallery_url=url_for("gallery") + state_query(cv_state(doc)),
             download_url=url_for("download", cv_id=cv_id),

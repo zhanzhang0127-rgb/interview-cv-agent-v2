@@ -6,6 +6,9 @@
   var doc = data.doc;
   var study = doc.purpose === "study";
   var steps = [{ key: "basics", title: "基本信息", kind: "basics" }].concat(data.sections);
+  if (data.importInfo) {
+    steps.unshift({ key: "import", title: "导入结果", kind: "import" }); // what was read, and what still needs a place
+  }
   var hasPhoto = data.hasPhoto;
   var current = 0;
   try {
@@ -478,7 +481,124 @@
     }
   }
 
+  // ------------------------------------------------------------------ 导入结果 (CVs made by 导入简历)
+
+  function countLabel(step) {
+    if (step.kind === "basics") {
+      var filled = ["name", "intent", "phone", "email", "city"].filter(function (key) {
+        return String(doc.basics[key] || "").trim() !== "";
+      }).length;
+      return filled ? "已填 " + filled + " 项" : "未识别";
+    }
+    var value = doc.sections[step.key];
+    if (Array.isArray(value)) {
+      var count = value.filter(hasContent).length;
+      return count ? count + " 段" : "未识别";
+    }
+    var lines = String(value || "").split("\n").filter(function (line) {
+      return line.trim() !== "";
+    }).length;
+    if (!lines) {
+      return "未识别";
+    }
+    return step.kind === "text" ? "已填" : lines + " 项";
+  }
+
+  function renderImport() {
+    var info = data.importInfo;
+    var head = make("div", "imp-head");
+    head.appendChild(make("span", "imp-file", info.file || "粘贴的文字"));
+    var again = make("a", "", "重新导入");
+    again.href = data.importUrl;
+    head.appendChild(again);
+    stepBody.appendChild(head);
+
+    var list = make("ul", "imp-found");
+    steps.forEach(function (step, index) {
+      if (step.kind === "import") {
+        return;
+      }
+      var label = countLabel(step);
+      var item = make("li", label === "未识别" ? "empty" : "ok");
+      var jump = button("imp-jump", "", function () {
+        go(index);
+      });
+      jump.appendChild(make("span", "", step.title));
+      jump.appendChild(make("small", "", label));
+      item.appendChild(jump);
+      list.appendChild(item);
+    });
+    stepBody.appendChild(list);
+
+    var blocks = info.unassigned || [];
+    if (blocks.length) {
+      stepBody.appendChild(make("h3", "imp-sub", "未识别的内容（" + blocks.length + "）"));
+      blocks.forEach(function (block, index) {
+        var card = make("div", "imp-block");
+        if (block.from) {
+          card.appendChild(make("span", "imp-from", block.from));
+        }
+        card.appendChild(make("p", "imp-text", block.text));
+        var row = make("div", "imp-place");
+        var select = make("select");
+        select.setAttribute("aria-label", "放到哪一栏");
+        steps.forEach(function (step) {
+          if (step.kind === "import" || step.kind === "basics") {
+            return;
+          }
+          var option = make("option", "", step.title);
+          option.value = step.key;
+          option.selected = step.key === block.guess;
+          select.appendChild(option);
+        });
+        row.appendChild(select);
+        row.appendChild(button("btn primary small", "放入", function () {
+          place(index, select.value, row);
+        }));
+        row.appendChild(button("btn ghost small", "忽略", function () {
+          place(index, "", row);
+        }));
+        card.appendChild(row);
+        stepBody.appendChild(card);
+      });
+    }
+
+    if (info.text) {
+      var source = make("details", "imp-source");
+      source.appendChild(make("summary", "", "查看原文"));
+      source.appendChild(make("pre", "", info.text));
+      stepBody.appendChild(source);
+    }
+  }
+
+  // Put one block into a section (or drop it); the server files it the same way the import did.
+  function place(index, key, row) {
+    row.querySelectorAll("button, select").forEach(function (control) {
+      control.disabled = true;
+    });
+    flush()
+      .then(function () {
+        return postJson(data.placeUrl, { index: index, section: key });
+      })
+      .then(function (result) {
+        if (!result.ok) {
+          window.location.reload();
+          return;
+        }
+        doc.sections = result.sections;
+        data.importInfo.unassigned = result.unassigned;
+        showSheet(result.sheet);
+        render();
+      })
+      .catch(function () {
+        window.location.reload();
+      });
+  }
+
   function stepFilled(step) {
+    if (step.kind === "import") {
+      return true;
+    }
     if (step.kind === "basics") {
       return hasContent(doc.basics);
     }
@@ -508,7 +628,9 @@
     var step = steps[current];
     stepTitle.textContent = step.title;
     stepBody.innerHTML = "";
-    if (step.kind === "basics") {
+    if (step.kind === "import") {
+      renderImport();
+    } else if (step.kind === "basics") {
       renderBasics();
     } else if (step.kind === "education" || step.kind === "entries") {
       renderList(step);

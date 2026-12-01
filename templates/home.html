@@ -18,13 +18,14 @@
 <main class="hero">
   <div class="hero-inner">
     <section class="hero-copy" aria-labelledby="hero-title">
-      <h1 id="hero-title">写一份简历，<br>从这里开始</h1>
-      <p class="hero-sub">求职、求学模板<i aria-hidden="true">·</i>边写边看<i aria-hidden="true">·</i>下载 PDF 和 Word</p>
+      <p class="hero-eyebrow">求职 · 留学申请</p>
+      <h1 id="hero-title">简历制作与优化，<br>一站完成</h1>
+      <p class="hero-sub">20 套专业模板，按 79 份公开简历总结的规则逐条优化，导出 PDF 与 Word。</p>
 
       <div class="ways" role="list">
         {%- for entry in entries %}
         {%- if entry.ready %}
-        <a class="way ready" role="listitem" href="{{ entry.href }}">
+        <a class="way ready{{ ' primary' if loop.first }}" role="listitem" href="{{ entry.href }}">
         {%- else %}
         <div class="way" role="listitem" aria-disabled="true">
         {%- endif %}
@@ -40,7 +41,7 @@
           {%- if entry.ready %}
           <span class="way-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13"/><path d="m13 6 6 6-6 6"/></svg></span>
           {%- else %}
-          <span class="way-soon">即将推出</span>
+          <span class="way-soon">即将上线</span>
           {%- endif %}
         {%- if entry.ready %}</a>{% else %}</div>{% endif %}
         {%- endfor %}

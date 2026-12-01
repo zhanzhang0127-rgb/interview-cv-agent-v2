@@ -44,19 +44,22 @@ def test_gallery_for_study_has_school_and_language(client):
     assert "/preview/s01?purpose=study&amp;school=pku&amp;lang=en&amp;photo=1" in page
 
 
-def test_home_has_three_ways_in_and_only_create_works_now(client):
+def test_home_has_three_ways_in_named_like_a_product(client):
     page = client.get("/").get_data(as_text=True)
-    for title in ("我已经有简历", "我还没有简历", "现在直接创建"):
+    for title in ("新建简历", "导入简历", "对话创建"):
         assert title in page
-    assert page.count('class="way ready"') == 1  # only 现在直接创建 is built
-    assert page.index("现在直接创建") < page.index("我已经有简历")  # the one that works comes first
-    assert page.count("即将推出") == 2
-    assert 'class="way ready" role="listitem" href="/templates"' in page
+    for old in ("我已经有简历", "我还没有简历", "现在直接创建", "即将推出"):  # V2-11: product names, not "I have…"
+        assert old not in page
+    assert page.count('class="way ready') == 2  # 新建 and 导入 work; 对话创建 comes later
+    assert page.index("新建简历") < page.index("导入简历") < page.index("对话创建")
+    assert page.count("即将上线") == 1
+    assert 'class="way ready primary" role="listitem" href="/templates"' in page
+    assert 'class="way ready" role="listitem" href="/templates?flow=import"' in page
 
 
 def test_home_shows_real_templates_and_no_explanations(client):
     page = client.get("/").get_data(as_text=True)
-    assert "写一份简历" in page and 'class="topnav"' in page
+    assert "简历制作与优化" in page and "79 份" in page and 'class="topnav"' in page
     assert page.count('class="paper paper-') == 3
     for template_id in ("j01", "s04", "s05"):
         assert "/preview/%s?thumb=1&amp;" % template_id in page

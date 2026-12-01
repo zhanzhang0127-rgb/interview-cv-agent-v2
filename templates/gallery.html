@@ -13,10 +13,10 @@
 
 <main class="wrap">
   <div class="flowbar">
-    <a class="back" href="{{ back_url }}">{{ '← 返回填写' if state.cv else '← 返回首页' }}</a>
+    <a class="back" href="{{ back_url }}">{{ ('← 返回修改' if state.flow == 'import' else '← 返回填写') if state.cv else '← 返回首页' }}</a>
     <ol class="steps" aria-label="步骤">
       <li class="now"><b>1</b>选模板</li>
-      <li><b>2</b>填写</li>
+      <li><b>2</b>{{ '导入' if state.flow == 'import' else '填写' }}</li>
       <li><b>3</b>优化</li>
       <li><b>4</b>下载</li>
     </ol>

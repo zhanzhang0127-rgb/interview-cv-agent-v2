@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>导入简历 · 简历助手</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}?v={{ asset_version }}">
+</head>
+<body class="editor-page">
+<header class="topbar">
+  <a class="brand" href="{{ url_for('home') }}"><span class="brand-mark" aria-hidden="true"></span>简历助手</a>
+  <a class="topbar-link" href="{{ url_for('settings', back=url_for('import_page', cv_id=doc.id)) }}">AI 设置</a>
+</header>
+
+<main class="editor-wrap">
+  <div class="flowbar">
+    <a class="back" href="{{ edit_url if imported else gallery_url }}">{{ '← 返回修改' if imported else '← 换模板' }}</a>
+    <ol class="steps" aria-label="步骤">
+      <li class="done"><a href="{{ gallery_url }}"><b>✓</b>选模板</a></li>
+      <li class="now" aria-current="step"><b>2</b>导入</li>
+      <li>{% if imported %}<a href="{{ optimize_url }}">{% endif %}<b>3</b>优化{% if imported %}</a>{% endif %}</li>
+      <li>{% if imported %}<a href="{{ download_url }}">{% endif %}<b>4</b>下载{% if imported %}</a>{% endif %}</li>
+    </ol>
+  </div>
+
+  <div class="opt imp">
+    <section class="opt-main" aria-labelledby="imp-title">
+      <h1 id="imp-title">导入简历</h1>
+
+      <label class="drop" id="drop">
+        <input type="file" id="file" hidden
+               accept=".pdf,.docx,.txt,.md,.markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown">
+        <span class="drop-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M12.5 18v-6M10 14.5l2.5-2.5 2.5 2.5"/></svg>
+        </span>
+        <strong>拖入文件，或<span class="drop-pick">选择文件</span></strong>
+        <span class="drop-hint">PDF · Word（.docx）· TXT · Markdown，不超过 {{ max_mb }} MB</span>
+      </label>
+
+      <div class="imp-or"><span>或者粘贴文字</span></div>
+      <label class="field wide imp-paste">
+        <textarea id="paste" rows="8" placeholder="简历、经历笔记，任何文字都可以"></textarea>
+      </label>
+      <div class="imp-actions"><button type="button" class="btn primary" id="paste-go">导入文字</button></div>
+
+      <p class="imp-busy" id="imp-busy" hidden>正在读取…</p>
+      <p class="polish-out error imp-error" id="imp-error" hidden></p>
+
+      {%- if imported %}
+      <p class="imp-note">已导入「{{ imported.file or '粘贴的文字' }}」，再次导入会替换现在的内容。<a href="{{ edit_url }}">返回修改</a></p>
+      {%- endif %}
+    </section>
+
+    <section class="preview-panel" aria-label="所选模板">
+      <div class="preview-head">
+        <strong>{{ template.name }}</strong>
+        <a href="{{ gallery_url }}">换模板</a>
+      </div>
+      <div class="preview-box" id="preview-box">
+        <iframe id="preview-frame" src="{{ sample_url }}" title="模板预览" tabindex="-1"></iframe>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script id="import-data" type="application/json">{{ {
+  "cvId": doc.id,
+  "uploadUrl": url_for('import_file', cv_id=doc.id),
+  "maxBytes": max_mb * 1024 * 1024
+} | tojson }}</script>
+<script src="{{ url_for('static', filename='import.js') }}?v={{ asset_version }}"></script>
+</body>
+</html>

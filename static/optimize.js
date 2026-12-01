@@ -199,7 +199,16 @@
     var list = make("ul", "opt-new");
     answer.lines.forEach(function (line) {
       var item = make("li", line.added ? "added" : "");
-      item.appendChild(make("span", "opt-text", line.text));
+      var text = make("span", "opt-text", line.text);
+      text.contentEditable = "true"; // each suggested line can be changed before 采用
+      text.spellcheck = false;
+      text.title = "点击修改";
+      text.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+          event.preventDefault(); // one line stays one line
+        }
+      });
+      item.appendChild(text);
       if (line.added) {
         item.appendChild(make("span", "opt-added", "AI 补充"));
       }
@@ -230,8 +239,8 @@
     accept.type = "button";
     accept.addEventListener("click", function () {
       var lines = Array.prototype.map.call(list.querySelectorAll(".opt-text"), function (node) {
-        return node.textContent;
-      });
+        return node.textContent.replace(/\s+/g, " ").trim();
+      }).filter(Boolean);
       apply(card, lines);
     });
     var reject = make("button", "btn ghost small", "不用");
@@ -299,9 +308,64 @@
     });
   }
 
+  // 自己改: the entry's lines in a text box, one line per point; 保存 works like 采用.
+  function editOwn(card) {
+    var entry = entryOf(card);
+    var list = card.querySelector(".opt-lines");
+    var actions = card.querySelector(".opt-actions");
+    var out = card.querySelector(".opt-out");
+    if (!entry || card.querySelector(".opt-own")) {
+      return;
+    }
+    var current = String(entry.text || "").split("\n").map(function (line) {
+      return line.trim();
+    }).filter(Boolean);
+    var box = make("div", "opt-own");
+    var area = make("textarea");
+    area.value = current.join("\n");
+    area.rows = Math.max(4, current.length + 1);
+    area.setAttribute("aria-label", "每行一条");
+    box.appendChild(area);
+    var row = make("div", "polish-actions");
+    var save = make("button", "btn primary small", "保存");
+    save.type = "button";
+    var cancel = make("button", "btn ghost small", "取消");
+    cancel.type = "button";
+    row.appendChild(save);
+    row.appendChild(cancel);
+    box.appendChild(row);
+
+    function close() {
+      box.remove();
+      list.hidden = false;
+      actions.hidden = false;
+    }
+
+    save.addEventListener("click", function () {
+      var lines = area.value.split("\n").map(function (line) {
+        return line.trim();
+      }).filter(Boolean);
+      if (!lines.length) {
+        area.focus();
+        return;
+      }
+      close();
+      apply(card, lines);
+    });
+    cancel.addEventListener("click", close);
+    list.hidden = true;
+    actions.hidden = true;
+    out.hidden = true;
+    card.insertBefore(box, out);
+    area.focus();
+  }
+
   document.querySelectorAll(".opt-item").forEach(function (card) {
     card.querySelector(".opt-go").addEventListener("click", function () {
       optimise(card);
+    });
+    card.querySelector(".opt-edit").addEventListener("click", function () {
+      editOwn(card);
     });
   });
 

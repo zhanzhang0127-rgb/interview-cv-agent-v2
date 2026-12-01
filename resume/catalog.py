@@ -133,15 +133,19 @@ def for_purpose(purpose):
 def read_state(args, purpose=None):
     """What the gallery and the preview show, from the address; anything unknown falls back.
 
-    cv is set when the student came from the fill-in page to change the template of that CV."""
+    cv is set when the student came from the fill-in page to change the template of that CV.
+    flow is "import" on the way of 导入简历 (the CV's own flow when cv is set), else "create"."""
     chosen = purpose or args.get("purpose", "job")
     cv_id = args.get("cv", "")
+    doc = store.load_cv(cv_id) if cv_id else None
+    flow = doc.get("flow") if doc else args.get("flow")
     return {
         "purpose": chosen if chosen in PURPOSES else "job",
         "lang": "en" if args.get("lang") == "en" else "zh",
         "school": schools.get(args.get("school", "")).get("id"),
         "photo": args.get("photo", "1") != "0",
-        "cv": cv_id if store.load_cv(cv_id) else "",
+        "cv": cv_id if doc else "",
+        "flow": "import" if flow == "import" else "create",
     }
 
 
