@@ -1,4 +1,4 @@
-"""第 3 步「优化」的评分：把学生的求学简历和 59 份样本的共同点逐项对照。
+"""第 3 步「优化」的评分：把学生的求学简历和 79 份样本的共同点逐项对照。
 
 每一项检查都写明依据（样本里有多少份这样做），并告诉学生去哪一步补。
 评分不调用 AI，填了什么就按什么算；分数 = 做到的项目权重 / 适用的项目权重。
@@ -26,12 +26,18 @@ ZH_VERBS = ("负责", "参与", "设计", "完成", "分析", "整理", "搭建"
             "标注", "比较", "绘制", "翻译", "汇报", "编辑", "测试", "训练", "推导", "计算", "观察", "记录", "访谈", "提出",
             "改进", "复现", "处理", "评估", "检验", "梳理", "总结", "讲解", "辅导", "指导", "管理", "运营", "策划", "执行",
             "跟进", "对接", "搜集", "归纳", "建模", "仿真", "实验", "制定", "推动", "完善", "协调", "带教", "举办", "发起",
-            "主讲", "参加", "获得", "独立", "合作", "配合", "承担", "牵头", "审核", "校对", "录入", "核对", "撰稿", "拍摄")
+            "主讲", "参加", "获得", "独立", "合作", "配合", "承担", "牵头", "审核", "校对", "录入", "核对", "撰稿", "拍摄",
+            "汇总", "筛选", "核算", "排查", "维护", "部署", "推进", "复盘", "迭代", "抽取", "测量", "拟合", "预测", "评测",
+            "检测", "调试", "上线", "整合", "提取", "量化", "汇集", "校准")
 ZH_METHODS = ("Python", "python", "pandas", "R ", "R语言", "SPSS", "Stata", "MATLAB", "Matlab", "Excel", "SQL", "Tableau",
               "问卷", "访谈", "回归", "统计", "模型", "建模", "实验", "仿真", "机器学习", "深度学习", "神经网络", "算法", "聚类",
               "可视化", "爬虫", "文献", "编程", "代码", "数据库", "PCR", "光谱", "显微", "测序", "调研", "数据分析", "检验",
               "方差", "因子分析", "Java", "C++", "LaTeX", "PyTorch", "TensorFlow", "GIS", "CAD", "CFD", "有限元", "Origin",
-              "NVivo", "Qualtrics", "A/B", "随机对照", "案例分析", "田野", "定性", "定量", "热力图", "词频", "情感分析")
+              "NVivo", "Qualtrics", "A/B", "随机对照", "案例分析", "田野", "定性", "定量", "热力图", "词频", "情感分析",
+              "ELISA", "Western", "细胞培养", "流式", "FlowJo", "电泳", "色谱", "质谱", "克隆", "转染", "测定",
+              "后端", "前端", "接口", "API", "框架", "小程序", "网页", "Linux", "Git", "Docker", "服务器",
+              "透视表", "函数", "图表", "抽样", "检索", "编码", "数据清洗", "爬取", "仪器", "传感器", "电路",
+              "单片机", "PLC", "Simulink", "SolidWorks", "AutoCAD", "ArcGIS", "分类汇总")
 ZH_RESULTS = ("完成", "形成", "得出", "发现", "报告", "发表", "投稿", "海报", "展示", "获得", "提升", "提高", "降低", "减少",
               "节省", "上线", "建立", "产出", "论文", "获奖", "采纳", "通过", "实现", "交付", "写成", "总结出", "找出",
               "识别", "证明", "验证", "揭示", "结论", "成果", "周报", "看板", "方案", "专利", "开源", "被引用", "录用")
@@ -54,12 +60,19 @@ EN_METHOD = re.compile(r"\b(python|pandas|numpy|matlab|spss|stata|sql|excel|tabl
                        r"r|regression|anova|t-test|statistic\w*|survey\w*|questionnaire\w*|interview\w*|focus group\w*|"
                        r"qualitative|quantitative|machine learning|deep learning|neural|model\w*|simulat\w*|algorithm\w*|"
                        r"cluster\w*|visuali[sz]\w*|literature review|experiment\w*|dataset\w*|data analysis|pcr|"
-                       r"spectroscop\w*|microscop\w*|sequencing|gis|cad|nvivo|qualtrics|case stud\w*|fieldwork)\b", re.I)
+                       r"spectroscop\w*|microscop\w*|sequencing|gis|cad|nvivo|qualtrics|case stud\w*|fieldwork|"
+                       r"elisa|western blot\w*|cell culture\w*|flow cytometry|flowjo|assay\w*|electrophoresis|"
+                       r"chromatograph\w*|cloning|transfection|imaging|backend|back-end|frontend|front-end|database\w*|"
+                       r"api\w*|framework\w*|web|mini-program|linux|git|docker|server\w*|pivot table\w*|"
+                       r"coding|annotation|sampling|protocol\w*|sensor\w*|circuit\w*|solidworks|autocad|arcgis|"
+                       r"spring boot|react|node\.js|mysql|javascript|html)\b", re.I)
 EN_RESULT = re.compile(r"\b(result\w*|led to|leading to|improv\w*|increas\w*|reduc\w*|achiev\w*|award\w*|publish\w*|"
                        r"accepted|identif\w*|demonstrat\w*|discover\w*|found|showed|revealed|produc\w*|generat\w*|"
                        r"deliver\w*|presented|poster|report\w*|paper|manuscript|submitted|built|created|developed|"
                        r"designed|implemented|wrote|authored|dashboard|prototype|outcome|conclusion\w*)\b", re.I)
-SUPERVISOR = re.compile(r"(导师|指导|教授|老师|研究员|supervis|advis|mentor|\bPI\b|Dr\.|Prof)", re.I)
+SUPERVISOR = re.compile(r"(导师|指导|教授|老师|研究员|课题组|实验室|supervis|advis|mentor|\bPI\b|Dr\.|Prof|\blab\b)", re.I)
+COURSE_WORK = re.compile(r"(课程|课设|大作业|竞赛|比赛|挑战杯|建模|开源|course|class project|module project|competition|"
+                         r"contest|hackathon|open[- ]source)", re.I)
 FIRST_PERSON = re.compile(r"(我|\bI\b|\bmy\b|\bwe\b|\bour\b)")
 PASSIVE = re.compile(r"^(?:\S+\s+){0,3}(was|were|will|is|are|has been|have been)\b", re.I)
 SKILL_SECTIONS = ("skills",)
@@ -75,12 +88,21 @@ def is_english(text):
     return len(letters) > len(re.findall(r"[一-鿿]", text))
 
 
+# Chinese bullets often open with a short phrase for the method or object ("用 SQL……", "基于……", "将结果……")
+# and then the verb; that counts as starting with what was done, as long as a verb follows soon.
+ZH_LEADS = ("用", "使用", "利用", "运用", "通过", "基于", "针对", "根据", "结合", "借助", "将", "把", "对", "为", "在", "从", "按")
+
+
 def verb_first(line):
     if is_english(line):
         match = re.match(r"[\"“(]*([A-Za-z][A-Za-z'-]*)", line)
         word = match.group(1).lower() if match else ""
         return bool(word) and not PASSIVE.match(line) and (word in EN_VERBS or (len(word) > 4 and word.endswith("ed")))
-    return line.startswith(ZH_VERBS)
+    if line.startswith(ZH_VERBS):
+        return True
+    if line.startswith(ZH_LEADS):
+        return any(verb in line[1:16] for verb in ZH_VERBS)
+    return False
 
 
 def has_method(line):
@@ -129,13 +151,18 @@ def score(doc, track="taught"):
         "%d 份申请简历中 %d 份把教育背景放在最前面" % (STATS["education_first"][1], STATS["education_first"][0]),
         "补全教育经历", "education")
     add("gpa", any(str(entry.get("gpa", "")).strip() for entry in education), "写了 GPA 或成绩",
-        "大学发布的申请范例中 %d%% 写了 GPA" % share(STATS["gpa_in_examples"]), "填写 GPA", "education")
+        "大学发布的申请范例中 %d%% 写了 GPA，国内申请者 %d%% 还写了排名" % (share(STATS["gpa_in_examples"]),
+                                                          share(STATS["rank_in_china_applicants"])),
+        "填写 GPA", "education")
     add("research", research, "有科研或项目经历",
         "申请简历中 %d%% 有科研经历" % share(STATS["research"]), "添加一段科研或项目", "research")
-    add("supervisor", any(SUPERVISOR.search(" ".join(str(v) for v in entry.values())) for entry in research),
+    # course projects and competitions often have no supervisor; only research entries are asked for one
+    studies = [entry for entry in research
+               if not COURSE_WORK.search(str(entry.get("title", "")) + " " + str(entry.get("role", "")))]
+    add("supervisor", any(SUPERVISOR.search(" ".join(str(v) for v in entry.values())) for entry in studies),
         "科研经历写了导师或指导老师",
-        "有科研经历的申请简历中 %d%% 写了导师" % share(STATS["supervisor"]), "在角色或内容里写上导师", "research",
-        applicable=bool(research))
+        "有科研经历的申请简历中 %d%% 写了导师或课题组" % share(STATS["supervisor"]), "在角色或内容里写上导师", "research",
+        applicable=bool(studies))
     add("bullets", experience and all(len(lines_of(entry.get("text"))) >= 2 for entry in experience),
         "每段经历至少两条要点",
         "申请范例的 %d 段经历中 %d%% 写了两条以上" % (STATS["entries_two_plus_in_examples"][1],
@@ -148,11 +175,11 @@ def score(doc, track="taught"):
         "用 AI 优化", "optimize", applicable=bool(lines))
     method_share = sum(map(has_method, research_lines)) / len(research_lines) if research_lines else 0
     add("methods", method_share >= 0.4, "写出用到的方法或工具",
-        "被录取学生的要点中 %d%% 写了方法或工具" % round(100 * STATS["method_share_admitted"]),
+        "录取者和国内申请者的 %d 条要点中 %d%% 写了方法或工具" % (STATS["strong_bullets"], round(100 * STATS["method_share_strong"])),
         "用 AI 优化", "optimize", applicable=bool(research_lines))
     result_share = sum(map(has_result, lines)) / len(lines) if lines else 0
     add("results", result_share >= 0.4, "写出结果或产出",
-        "被录取学生的要点中 %d%% 写了结果或产出" % round(100 * STATS["result_share_admitted"]),
+        "录取者和国内申请者的 %d 条要点中 %d%% 写了结果或产出" % (STATS["strong_bullets"], round(100 * STATS["result_share_strong"])),
         "用 AI 优化", "optimize", applicable=bool(lines))
     sizes = [size(line) for line in lines]
     middle = statistics.median(sizes) if sizes else 0

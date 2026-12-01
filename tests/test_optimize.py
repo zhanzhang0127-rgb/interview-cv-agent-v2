@@ -49,7 +49,7 @@ def test_the_two_kinds_of_programme_get_different_rules():
     taught, research = optimize.system_prompt("taught"), optimize.system_prompt("research")
     assert taught != research
     for prompt in (taught, research):
-        assert "59 份" in prompt and "硬事实不改" in prompt and "数字只用原文里有的" in prompt and '"added"' in prompt
+        assert "79 份" in prompt and "硬事实不改" in prompt and "数字只用原文里有的" in prompt and '"added"' in prompt
     assert "授课型硕士" in taught and "研究型硕士或博士" in research
     assert optimize.system_prompt("anything") == taught
 
@@ -81,7 +81,7 @@ def test_a_filled_study_cv_scores_high(client):
     passed = {check["id"]: check["passed"] for check in result["checks"]}
     assert passed["education"] and passed["gpa"] and passed["research"] and passed["supervisor"]
     assert passed["verb_first"] and passed["methods"] and passed["results"] and passed["first_person"]
-    assert result["score"] >= 85 and result["basis"] == 31
+    assert result["score"] >= 85 and result["basis"] == 51
 
 
 def test_the_kind_of_programme_changes_the_weights_and_is_saved(client):
@@ -109,7 +109,7 @@ def test_the_optimise_page_shows_the_score_checks_and_entries(client):
     cv_id = create(client)
     fill(client, cv_id)
     page = client.get("/cv/%s/optimize" % cv_id).get_data(as_text=True)
-    assert "简历优化" in page and 'id="score-num"' in page and "对照 31 份" in page
+    assert "简历优化" in page and 'id="score-num"' in page and "对照 51 份" in page
     assert page.count('class="opt-item"') == 2 and "校园用电数据分析" in page and "示例科技有限公司" in page
     assert "授课型硕士" in page and "研究型硕士或博士" in page
     assert 'href="/cv/%s/download" id="go-download"' % cv_id in page
@@ -189,3 +189,41 @@ def test_optimising_something_that_is_not_there_is_refused(client, payload):
     fill(client, cv_id)
     answer = client.post("/cv/%s/optimize/item" % cv_id, json=payload).get_json()
     assert answer["ok"] is False
+
+
+# ---------------------------------------------------------------------- found in the rehearsal (2026-12-01)
+
+@pytest.mark.parametrize("line, expected", [
+    ("用 SQL 每周汇总各门店的销售数据", True),       # a short method phrase, then the verb
+    ("将汇总结果整理成每周销售周报", True),
+    ("基于问卷数据比较不同年级的睡眠时长", True),
+    ("宿舍用电数据", False),                          # a noun phrase is not what was done
+    ("Learned to use FlowJo", True),                  # starts with a verb, though the rules discourage it
+    ("Topic: antibody screening", False),
+])
+def test_chinese_lines_may_open_with_a_short_method_phrase(line, expected):
+    assert review.verb_first(line) is expected
+
+
+@pytest.mark.parametrize("line", [
+    "Screened antibodies using ELISA and cell culture",
+    "Developed the backend services and database",
+    "Analysed flow cytometry data in FlowJo",
+    "用 Excel 数据透视表汇总销售数据",
+    "搭建小程序的后端接口",
+])
+def test_lab_techniques_and_software_count_as_methods(line):
+    assert review.has_method(line)
+
+
+def test_course_projects_are_not_asked_for_a_supervisor(client):
+    cv_id = create(client)
+    fill(client, cv_id, {"sections": {"research": [
+        {"title": "二手书交易小程序（课程项目）", "role": "组长", "start": "2024.03", "end": "2024.06",
+         "text": "搭建小程序的后端接口\n完成课程答辩"}]}})
+    supervisor = {c["id"]: c for c in review.score(store.load_cv(cv_id))["checks"]}["supervisor"]
+    assert supervisor["applicable"] is False
+    fill(client, cv_id, {"sections": {"research": [
+        {"title": "校园用电数据分析", "role": "研究助理", "start": "2024.06", "end": "2024.08", "text": "整理用电数据\n绘制趋势图"}]}})
+    supervisor = {c["id"]: c for c in review.score(store.load_cv(cv_id))["checks"]}["supervisor"]
+    assert supervisor["applicable"] is True and supervisor["passed"] is False

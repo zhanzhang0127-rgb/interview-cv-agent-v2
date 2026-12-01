@@ -19,8 +19,8 @@ MODEL = "deepseek-chat"
 TIMEOUT = 45
 LINES_MAX = 12
 NUMBER = re.compile(r"\d+(?:[.,]\d+)*%?")
-STRONG_WORDS = ("精通", "主导", "领导", "全面负责", "资深", "专家", "带领团队", "顶尖", "卓越",
-                "expert", "spearheaded", "led a team", "world-class")
+STRONG_WORDS = ("精通", "主导", "领导", "全面负责", "资深", "专家", "带领团队", "顶尖", "卓越", "首创", "显著提升", "国际领先",
+                "expert", "spearheaded", "led a team", "world-class", "pioneered", "groundbreaking")
 
 SYSTEM = {
     "zh": (
