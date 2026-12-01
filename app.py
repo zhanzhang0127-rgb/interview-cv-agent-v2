@@ -13,9 +13,9 @@ from urllib.parse import urlencode
 
 from flask import Flask, abort, jsonify, redirect, render_template, request, send_file, url_for
 
-from resume import ai, catalog, export, fields, schools, store, word
+from resume import ai, catalog, export, fields, optimize, review, schools, store, word
 
-ASSET_VERSION = "v2-07"
+ASSET_VERSION = "v2-08"
 DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 # Three real templates on the home page (the made-up student; the same pages the gallery shows).
 SHOWCASE = (
@@ -161,6 +161,7 @@ def create_app():
             sections=fields.SECTIONS[doc["purpose"]],
             gallery_url=url_for("gallery") + state_query(state),
             download_url=url_for("download", cv_id=cv_id),
+            optimize_url=url_for("optimize_page", cv_id=cv_id),
             has_photo=bool(store.photo_file(cv_id)),
             has_key=bool(store.api_key()) or os.environ.get("V2_FAKE_AI") == "1",
         )
@@ -215,7 +216,59 @@ def create_app():
             abort(404)
         return send_file(path, max_age=0)
 
-    # ------------------------------------------------------------------ step 3: download
+    # ------------------------------------------------------------------ step 3: optimise (study CVs)
+
+    def track_of(doc, asked=None):
+        track = asked if asked in review.TRACKS else doc.get("study_track")
+        return track if track in review.TRACKS else "taught"
+
+    @app.get("/cv/<cv_id>/optimize")
+    def optimize_page(cv_id):
+        doc = load_or_404(cv_id)
+        track = track_of(doc)
+        return render_template(
+            "optimize.html",
+            doc=doc,
+            template=catalog.get(doc["template"]) or catalog.TEMPLATES[0],
+            review=review.score(doc, track),
+            items=review.items(doc) if doc["purpose"] == "study" else [],
+            tracks=review.TRACKS,
+            track=track,
+            step_keys=["basics"] + [section["key"] for section in fields.SECTIONS[doc["purpose"]]],
+            edit_url=url_for("edit", cv_id=cv_id),
+            gallery_url=url_for("gallery") + state_query(cv_state(doc)),
+            download_url=url_for("download", cv_id=cv_id),
+            has_key=bool(store.api_key()) or os.environ.get("V2_FAKE_AI") == "1",
+        )
+
+    @app.get("/cv/<cv_id>/review")
+    def review_json(cv_id):
+        doc = load_or_404(cv_id)
+        return jsonify(ok=True, review=review.score(doc, track_of(doc, request.args.get("track"))),
+                       items=review.items(doc))
+
+    @app.post("/cv/<cv_id>/optimize/item")
+    def optimize_item(cv_id):
+        doc = load_or_404(cv_id)
+        payload = request.get_json(silent=True) or {}
+        section = payload.get("section")
+        if section not in optimize.SECTION_NAMES:
+            return jsonify(ok=False, error="这一栏暂时不能优化。")
+        try:
+            index = int(payload.get("index", -1))
+            entry = doc["sections"].get(section, [])[index] if index >= 0 else None
+        except (IndexError, TypeError, ValueError):
+            entry = None
+        if not isinstance(entry, dict):
+            return jsonify(ok=False, error="找不到这段经历，请刷新页面再试。")
+        try:
+            result = optimize.optimise(entry, section, track_of(doc, payload.get("track")), doc["lang"],
+                                       doc["basics"].get("intent", ""))
+        except ai.PolishError as error:
+            return jsonify(ok=False, error=str(error), needs_key=error.needs_key)
+        return jsonify(ok=True, **result)
+
+    # ------------------------------------------------------------------ step 4: download
 
     @app.get("/cv/<cv_id>/download")
     def download(cv_id):
@@ -227,6 +280,7 @@ def create_app():
             template=ctx["t"],
             file_title=export.file_title(ctx["cv"], ctx["lang"]),
             edit_url=url_for("edit", cv_id=cv_id),
+            optimize_url=url_for("optimize_page", cv_id=cv_id),
             gallery_url=url_for("gallery") + state_query(cv_state(doc)),
             print_url=url_for("print_view", cv_id=cv_id),
             pdf_url=url_for("export_pdf", cv_id=cv_id),

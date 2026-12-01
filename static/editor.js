@@ -113,9 +113,10 @@
     return saving || Promise.resolve();
   }
 
-  function goDownload() {
+  // Save what is still waiting, then open another step (优化 or 下载).
+  function leaveFor(url) {
     flush().then(function () {
-      window.location.href = data.downloadUrl;
+      window.location.href = url;
     });
   }
 
@@ -516,7 +517,7 @@
     }
     prevButton.disabled = current === 0;
     var last = current === steps.length - 1;
-    nextButton.textContent = last ? "下一步：下载" : "下一步：" + steps[current + 1].title;
+    nextButton.textContent = last ? "下一步：优化" : "下一步：" + steps[current + 1].title;
     renderStepper();
     try {
       sessionStorage.setItem("step:" + doc.id, String(current));
@@ -536,14 +537,16 @@
   });
   nextButton.addEventListener("click", function () {
     if (current === steps.length - 1) {
-      goDownload();
+      leaveFor(data.optimizeUrl);
     } else {
       go(current + 1);
     }
   });
-  byId("go-download").addEventListener("click", function (event) {
-    event.preventDefault();
-    goDownload();
+  [["go-optimize", data.optimizeUrl], ["go-download", data.downloadUrl]].forEach(function (pair) {
+    byId(pair[0]).addEventListener("click", function (event) {
+      event.preventDefault();
+      leaveFor(pair[1]);
+    });
   });
 
   render();

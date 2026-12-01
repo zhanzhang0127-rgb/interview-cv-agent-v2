@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>简历优化 · 简历助手</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}?v={{ asset_version }}">
+</head>
+<body class="editor-page">
+<header class="topbar">
+  <a class="brand" href="{{ url_for('home') }}"><span class="brand-mark" aria-hidden="true"></span>简历助手</a>
+  <a class="topbar-link" href="{{ url_for('settings', back=url_for('optimize_page', cv_id=doc.id)) }}">AI 设置</a>
+</header>
+
+<main class="editor-wrap">
+  <div class="flowbar">
+    <a class="back" href="{{ edit_url }}">← 返回填写</a>
+    <ol class="steps" aria-label="步骤">
+      <li class="done"><a href="{{ gallery_url }}"><b>✓</b>选模板</a></li>
+      <li class="done"><a href="{{ edit_url }}"><b>✓</b>填写</a></li>
+      <li class="now" aria-current="step"><b>3</b>优化</li>
+      <li><a href="{{ download_url }}"><b>4</b>下载</a></li>
+    </ol>
+  </div>
+
+  <div class="opt">
+    <section class="opt-main" aria-labelledby="opt-title">
+      <div class="opt-head">
+        <h1 id="opt-title">简历优化</h1>
+        {%- if review %}
+        <div class="seg opt-track" role="group" aria-label="申请类型">
+          {%- for key, label in tracks.items() %}
+          <button type="button" data-track="{{ key }}" class="{{ 'on' if key == track }}" aria-pressed="{{ 'true' if key == track else 'false' }}">{{ label }}</button>
+          {%- endfor %}
+        </div>
+        {%- endif %}
+      </div>
+
+      {%- if review %}
+      <div class="score-card" id="score-card">
+        <div class="score-ring" style="--p: {{ review.score }}"><b id="score-num">{{ review.score }}</b><span>分</span></div>
+        <div class="score-text">
+          <strong id="score-verdict">{{ review.verdict }}</strong>
+          <span id="score-basis">对照 {{ review.basis }} 份申请研究生的简历</span>
+        </div>
+      </div>
+
+      <div id="checks">
+        {%- set todo = review.checks | selectattr('applicable') | rejectattr('passed') | list %}
+        {%- set done = review.checks | selectattr('applicable') | selectattr('passed') | list %}
+        <ul class="checks">
+          {%- for check in todo %}
+          <li class="todo">
+            <span class="check-mark" aria-hidden="true">!</span>
+            <span class="check-text"><b>{{ check.title }}</b><small>{{ check.evidence }}</small></span>
+            <a class="check-fix" href="{{ edit_url if check.step != 'optimize' else '#ai-items' }}" data-step="{{ check.step }}">{{ check.fix }}</a>
+          </li>
+          {%- endfor %}
+        </ul>
+        {%- if done %}
+        <details class="checks-done">
+          <summary>已做到 {{ done | length }} 项</summary>
+          <ul class="checks">
+            {%- for check in done %}
+            <li class="ok">
+              <span class="check-mark" aria-hidden="true">✓</span>
+              <span class="check-text"><b>{{ check.title }}</b><small>{{ check.evidence }}</small></span>
+            </li>
+            {%- endfor %}
+          </ul>
+        </details>
+        {%- endif %}
+      </div>
+
+      <div class="ai-head" id="ai-items">
+        <h2>AI 优化</h2>
+        {%- if items %}<button type="button" class="btn ai small" id="optimise-all">全部优化</button>{% endif %}
+      </div>
+      {%- if not has_key %}
+      <p class="polish-out error ai-key">还没有填 AI 的 Key。<a href="{{ url_for('settings', back=url_for('optimize_page', cv_id=doc.id)) }}">去设置</a></p>
+      {%- endif %}
+      <div class="opt-items" id="opt-items">
+        {%- for item in items %}
+        <article class="opt-item" data-section="{{ item.section }}" data-index="{{ item.index }}">
+          <header><span class="opt-tag">{{ item.section_name }}</span><strong>{{ item.title }}</strong>{% if item.role %}<span class="opt-role">{{ item.role }}</span>{% endif %}</header>
+          <ul class="opt-lines">{% for line in item.lines %}<li>{{ line }}</li>{% endfor %}</ul>
+          <div class="opt-actions"><button type="button" class="btn ai small opt-go">AI 优化</button></div>
+          <div class="opt-out" hidden></div>
+        </article>
+        {%- else %}
+        <p class="opt-empty">先在「填写」里写一段科研或实习经历，再来优化。<a href="{{ edit_url }}">去填写</a></p>
+        {%- endfor %}
+      </div>
+      {%- else %}
+      <div class="opt-soon">
+        <strong>求职简历的优化规则即将推出</strong>
+        <a class="btn ghost small" href="{{ edit_url }}">返回填写</a>
+      </div>
+      {%- endif %}
+
+      <div class="step-nav">
+        <a class="btn ghost" href="{{ edit_url }}">上一步：填写</a>
+        <a class="btn primary" href="{{ download_url }}" id="go-download">下一步：下载</a>
+      </div>
+    </section>
+
+    <section class="preview-panel" aria-label="简历预览">
+      <div class="preview-head">
+        <strong>{{ template.name }}</strong>
+        <a href="{{ gallery_url }}">换模板</a>
+      </div>
+      <div class="preview-box" id="preview-box">
+        <iframe id="preview-frame" src="{{ url_for('sheet', cv_id=doc.id) }}" title="简历预览" tabindex="-1"></iframe>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script id="optimize-data" type="application/json">{{ {
+  "cvId": doc.id,
+  "sections": {"research": doc.sections.research, "intern": doc.sections.intern},
+  "stepKeys": step_keys,
+  "track": track,
+  "lang": doc.lang,
+  "editUrl": edit_url,
+  "saveUrl": url_for('save', cv_id=doc.id),
+  "reviewUrl": url_for('review_json', cv_id=doc.id),
+  "itemUrl": url_for('optimize_item', cv_id=doc.id),
+  "settingsUrl": url_for('settings', back=url_for('optimize_page', cv_id=doc.id))
+} | tojson }}</script>
+<script src="{{ url_for('static', filename='optimize.js') }}?v={{ asset_version }}"></script>
+</body>
+</html>

@@ -62,22 +62,22 @@ def _fake(lines, lang):
     return [mark + line for line in lines]
 
 
-def _ask_model(lines, lang, section, target):
+def chat_json(system, question, temperature=0.3, timeout=TIMEOUT):
+    """Ask DeepSeek with this system prompt and question (a dict); the answer must be a JSON object."""
     key = store.api_key()
     if not key:
         raise PolishError("还没有填 AI 的 Key。", needs_key=True)
-    question = {"section": section, "target": target, "lines": lines}
     payload = {
         "model": MODEL,
-        "temperature": 0.3,
+        "temperature": temperature,
         "response_format": {"type": "json_object"},
         "messages": [
-            {"role": "system", "content": SYSTEM[lang]},
+            {"role": "system", "content": system},
             {"role": "user", "content": json.dumps(question, ensure_ascii=False)},
         ],
     }
     try:
-        response = requests.post(API_URL, json=payload, timeout=TIMEOUT,
+        response = requests.post(API_URL, json=payload, timeout=timeout,
                                  headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
     except requests.RequestException:
         raise PolishError("连不上 AI，请稍后再试。")
@@ -86,10 +86,16 @@ def _ask_model(lines, lang, section, target):
     if response.status_code != 200:
         raise PolishError("AI 暂时没有回应，请稍后再试。")
     try:
-        content = response.json()["choices"][0]["message"]["content"]
-        result = json.loads(content)["lines"]
+        answer = json.loads(response.json()["choices"][0]["message"]["content"])
     except (KeyError, IndexError, TypeError, ValueError):
         raise PolishError("AI 返回的内容看不懂，请再试一次。")
+    if not isinstance(answer, dict):
+        raise PolishError("AI 返回的内容看不懂，请再试一次。")
+    return answer
+
+
+def _ask_model(lines, lang, section, target):
+    result = chat_json(SYSTEM[lang], {"section": section, "target": target, "lines": lines}).get("lines")
     if not isinstance(result, list):
         raise PolishError("AI 返回的内容看不懂，请再试一次。")
     return [str(item) for item in result]

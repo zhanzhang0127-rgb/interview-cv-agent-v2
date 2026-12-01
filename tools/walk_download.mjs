@@ -170,16 +170,17 @@ try {
   await send("Page.reload");
   await until(`document.querySelectorAll(".step-item").length > 0`, "fill-in page after saving");
 
-  // 3. the last step leads to the download step; a change typed just before leaving is kept
+  // 3. the last step leads on (优化, then 下载); a change typed just before leaving is kept
   const stepCount = await js(`document.querySelectorAll(".step-item").length`);
   await js(`[...document.querySelectorAll(".step-item")][${stepCount - 1}].click()`);
   await until(`document.getElementById("step-title").textContent === "课外活动"`, "the last step");
   const nextText = await js(`document.getElementById("next-step").textContent`);
   log("3. the last step's button:", nextText);
-  if (nextText !== "下一步：下载" || (await js(`document.getElementById("next-step").disabled`))) note("the last step does not lead to 下载");
+  if (nextText !== "下一步：优化" || (await js(`document.getElementById("next-step").disabled`))) note("the last step does not lead on to 优化");
   await js(`(() => { const box = document.querySelector("#step-body textarea"); box.value += "\\n校园马拉松志愿者（2024）"; box.dispatchEvent(new Event("input", { bubbles: true })); })()`);
-  await shot("填写页_最后一步_下一步下载");
   await js(`document.getElementById("next-step").click()`);
+  await until(`location.pathname === ${S(cvPath + "/optimize")} && !!document.getElementById("go-download")`, "optimise page");
+  await js(`document.getElementById("go-download").click()`);
   await until(`location.pathname === ${S(cvPath + "/download")}`, "download page");
   await until(`(() => { const d = document.getElementById("dl-frame").contentDocument; return d && d.querySelector(".sheet"); })()`, "the CV on the download page");
   const sheetText = await js(`document.getElementById("dl-frame").contentDocument.querySelector(".sheet").innerText`);

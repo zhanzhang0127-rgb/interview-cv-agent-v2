@@ -18,7 +18,8 @@
     <ol class="steps" aria-label="步骤">
       <li class="done"><b>✓</b>选模板</li>
       <li class="now" aria-current="step"><b>2</b>填写</li>
-      <li><a href="{{ download_url }}" id="go-download"><b>3</b>下载</a></li>
+      <li><a href="{{ optimize_url }}" id="go-optimize"><b>3</b>优化</a></li>
+      <li><a href="{{ download_url }}" id="go-download"><b>4</b>下载</a></li>
     </ol>
     <span class="save-state" id="save-state" aria-live="polite"></span>
   </div>
@@ -58,6 +59,7 @@
   "photoDeleteUrl": url_for('delete_photo', cv_id=doc.id),
   "photoShowUrl": url_for('cv_photo', cv_id=doc.id),
   "downloadUrl": download_url,
+  "optimizeUrl": optimize_url,
   "settingsUrl": url_for('settings', back=url_for('edit', cv_id=doc.id))
 } | tojson }}</script>
 <script src="{{ url_for('static', filename='editor.js') }}?v={{ asset_version }}"></script>

@@ -74,6 +74,7 @@ def new_cv(template, school_id, lang, photo):
         "school": school_id if study else "",
         "lang": lang if study else "zh",
         "photo": bool(photo),
+        "study_track": "taught",
         "basics": {key: "" for key in BASIC_FIELDS},
         "sections": sections,
     }
@@ -129,6 +130,8 @@ def apply_edits(doc, payload):
                 doc["sections"][key] = _clip(value, LONG_MAX)
     if "photo" in payload:
         doc["photo"] = bool(payload["photo"])
+    if payload.get("study_track") in ("taught", "research"):
+        doc["study_track"] = payload["study_track"]
     return doc
 
 
