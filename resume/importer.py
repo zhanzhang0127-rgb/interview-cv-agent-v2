@@ -2,6 +2,8 @@
 
 - 读文件：PDF（pypdf）、Word .docx（按文档顺序读段落、表格和文本框）、TXT 和 Markdown
   （自动认 UTF-8、GBK、UTF-16）。旧版 Word（.doc）、扫描件、加密 PDF 给出明白的提示。
+- PDF 里被页边截断的行按位置接回去：缩在项目符号文字下面的行属于这一条；Word 导出的 PDF 每段末尾有空格，
+  没有空格的宽行接下一行。
 - 拆栏目：在本机按标题、日期和常见写法拆，不调用 AI，也不发到网上。
 - 不丢内容：每一行要么放进了某一栏，要么留在「没认出来的内容」里，由学生决定放到哪一栏。
 """
@@ -29,6 +31,7 @@ ERR_DOCX = "没能读出这个 Word 文件，换一个文件，或者直接粘�
 ERR_TEXT = "没能读出这个文件的文字，换一个文件，或者直接粘贴文字。"
 ERR_EMPTY = "没有读到文字，换一个文件，或者直接粘贴文字。"
 ERR_PASTE = "先粘贴一些文字，或者选择一个文件。"
+ERR_GARBLED = "这个 PDF 里的文字读出来是乱码（文件里的字体没有带文字信息），换成 Word 文件，或者直接粘贴文字。"
 
 CJK = "㐀-䶿一-鿿豈-﫿"
 CJK_MARKS = "（）【】《》“”‘’、，。；：！？"
@@ -59,7 +62,24 @@ def read_file(name, data):
     text = tidy(text)
     if not text.strip():
         return "", ERR_PDF if ext == ".pdf" else ERR_EMPTY
+    if ext == ".pdf" and garbled(text):
+        return "", ERR_GARBLED
     return text[:MAX_CHARS], ""
+
+
+def _usual(char):
+    """Characters a Chinese or English CV is written in: letters, CJK, kana, Hangul, punctuation and symbols."""
+    code = ord(char)
+    return (code < 0x250 or 0x370 <= code < 0x530 or 0x2000 <= code < 0x2800 or 0x3000 <= code < 0x3100
+            or 0x3400 <= code < 0xA000 or 0xAC00 <= code < 0xD7B0 or 0xF900 <= code < 0xFB00
+            or 0xFE30 <= code < 0xFE50 or 0xFF00 <= code < 0xFFF0)
+
+
+def garbled(text):
+    """Text from a PDF whose fonts carry no character map comes out in random scripts ("ഈࢌݚ๙ն࿐")."""
+    chars = [char for char in str(text or "") if not char.isspace()]
+    odd = sum(1 for char in chars if not _usual(char))
+    return odd >= 20 and odd > 0.1 * len(chars)
 
 
 def _pdf_text(data):
@@ -73,10 +93,87 @@ def _pdf_text(data):
                     return "", ERR_LOCKED
             except Exception:  # noqa: BLE001 - any failure to open means the same thing to the student
                 return "", ERR_LOCKED
-        pages = [page.extract_text() or "" for page in reader.pages[:10]]
+        pages = [_paragraphs(_page_lines(page)) for page in reader.pages[:10]]
     except Exception:  # noqa: BLE001
         return "", ERR_PDF
     return "\n".join(pages), ""
+
+
+def _page_lines(page):
+    """The page's lines as pypdf reads them, each with the x position where it starts (None when unknown)."""
+    pieces = []
+
+    def visit(text, cm, tm, _font, _size):
+        if text:
+            pieces.append((text, _start_x(tm, cm)))
+
+    text = page.extract_text(visitor_text=visit) or ""
+    if "".join(piece for piece, _x in pieces) != text:
+        return [(line, None) for line in text.split("\n")]
+    lines, current, start = [], "", False
+    for piece, x in pieces:
+        for number, part in enumerate(piece.split("\n")):
+            if number:
+                lines.append((current, start or None))
+                current, start = "", False
+            if start is False and part.strip():
+                start = x if number == 0 else None
+            current += part
+    lines.append((current, start or None))
+    return lines
+
+
+def _start_x(tm, cm):
+    try:
+        return round(float(tm[4]) * float(cm[0]) + float(tm[5]) * float(cm[2]) + float(cm[4]), 1)
+    except (TypeError, ValueError, IndexError):
+        return None
+
+
+# a bullet glyph at the start of a PDF line; symbol fonts (Wingdings, Symbol) come out as control or private-use characters
+PDF_BULLET = re.compile("^[\x80-\x9f-•●○◦▪▫■□◆◇►▶▸➢➤✓✔☆★∙‣⁃·]")
+
+
+def _paragraphs(lines):
+    """Join the lines a PDF page cut. A line indented under the text of a bullet item goes on with that item; in a
+    Word-made PDF (every paragraph ends with a space) a wide line without the space goes on in the next line."""
+    filled = [text for text, _x in lines if text.strip()]
+    ending = sum(1 for text in filled if text.endswith(" "))
+    word_made = len(filled) >= 6 and ending >= 0.4 * len(filled)
+    widest = max([_width(text.strip()) for text in filled] or [0])
+    out, item_x, line_x, open_end, ended = [], None, None, False, False
+    for text, x in lines:
+        line = text.strip()
+        if not line:
+            out.append("")
+            item_x, line_x, open_end, ended = None, None, False, False
+            continue
+        bullet = bool(PDF_BULLET.match(line))
+        if out and out[-1] and not bullet and not ended:
+            # the text of a bullet item goes on a little to the right of its bullet (a centred heading is far right)
+            under_item = item_x is not None and x is not None and item_x + 2 < x <= item_x + 45
+            same_paragraph = open_end and (x is None or line_x is None or abs(x - line_x) <= 40)
+            if under_item or same_paragraph:
+                out[-1] = _glue(out[-1], line)
+                line_x = x if x is not None else line_x
+                open_end = word_made and not text.endswith(" ") and _width(line) >= 0.6 * widest
+                ended = word_made and text.endswith(" ")
+                continue
+        out.append(line)
+        item_x = x if bullet else None
+        line_x = x
+        open_end = word_made and not text.endswith(" ") and _width(line) >= 0.6 * widest
+        ended = word_made and text.endswith(" ")  # Word ended the paragraph here: the next line starts a new one
+    return "\n".join(out)
+
+
+def _glue(previous, line):
+    """Two pieces of one paragraph: a space between Latin words, nothing next to Chinese, a split word made whole."""
+    if re.search(r"[a-z]-$", previous) and re.match(r"[a-z]", line):
+        return previous[:-1] + line
+    if re.search(r"[A-Za-z0-9,.;:!?)%]$", previous) and re.match(r"[A-Za-z0-9(]", line):
+        return previous + " " + line
+    return previous + line
 
 
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
@@ -194,18 +291,32 @@ SPACED_CJK = re.compile(r"(?<!\S)[%s%s](?: {1,3}[%s%s])+(?!\S)" % (CJK, CJK_MARK
 SPACED_CAPS = re.compile(r"(?<!\S)[A-Z](?: [A-Z]){3,}(?!\S)")
 SPACE_AFTER_MARK = re.compile(r"([%s]) +(?=[^%s\s])" % (CJK_MARKS, CJK))
 SPACE_BEFORE_MARK = re.compile(r"(?<=[^%s\s]) +([%s])" % (CJK, CJK_MARKS))
-BULLET = re.compile(r"^\s*(?:[•●○◦▪▫■□◆◇►▶▸➢➤✓✔☆★∙‣⁃·\-–—*]+|\(?\d{1,2}[.、)）](?!\d))\s*")
+BULLET = re.compile("^\\s*(?:[•●○◦▪▫■□◆◇►▶▸➢➤✓✔☆★∙‣⁃·\\-–—\x80-\x9f-]+|\\*+(?=\\s)|"
+                    "\\(?\\d{1,2}[.、)）](?!\\d))\\s*")  # "***项目" is not a bullet, "* 项目" is
+# inside a sentence: "性能， 在" "工具调用 （Tool Use）" (a space between two words of a heading line separates its parts)
+SENTENCE_GAP = re.compile(r"(?<=[，、。；：！？]) (?=\S)|(?<=[%s]) (?=[（《“])" % CJK)
+# symbol-font glyphs left inside a line (phone and mail icons, bullets of a second level): not text
+ICONS = re.compile("[\x80-\x9f-]")
+LIGATURES = {"ﬀ": "ff", "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ffi", "ﬄ": "ffl", "ﬅ": "st", "ﬆ": "st"}
 
 
 def tidy(text):
     """Even out spaces and bullets; every line and word is kept as written."""
     value = ZERO_WIDTH.sub("", str(text or "")).replace("\r\n", "\n").replace("\r", "\n").replace("\t", "  ")
     value = WIDE_SPACES.sub(" ", value)
+    for ligature, letters in LIGATURES.items():
+        value = value.replace(ligature, letters)
     out, blank = [], False
     for line in value.split("\n"):
+        match = BULLET.match(line)
+        if match and ICONS.search(match.group(0)) and line[match.end():].strip():
+            line = "• " + line[match.end():]
+        line = ICONS.sub(" ", line)
         line = SPACED_CJK.sub(lambda match: match.group(0).replace(" ", ""), line)
         line = SPACED_CAPS.sub(lambda match: match.group(0).replace(" ", ""), line)
         line = SPACE_BEFORE_MARK.sub(r"\1", SPACE_AFTER_MARK.sub(r"\1", line))
+        if _width(line) >= 30 and re.search("[，。；、]", line) and not find_dates(line):  # a sentence, not a heading
+            line = SENTENCE_GAP.sub("", line)
         line = re.sub(r" {3,}", "  ", line).rstrip()
         match = BULLET.match(line)
         if match and line[match.end():].strip():
@@ -241,7 +352,15 @@ PHONE = re.compile(r"(?<![\d.])(?:\+?86[\s-]?)?1[3-9]\d(?:[\s-]?\d){8}(?!\d)|\+\
 
 CITIES = ("北京 上海 天津 重庆 广州 深圳 杭州 苏州 南京 无锡 宁波 成都 武汉 西安 长沙 厦门 青岛 大连 沈阳 哈尔滨 济南 郑州 "
           "合肥 福州 昆明 南宁 贵阳 兰州 太原 石家庄 南昌 长春 珠海 佛山 东莞 常州 南通 温州 绍兴 嘉兴 扬州 徐州 烟台 "
+          "昆山 常熟 张家港 太仓 江阴 宜兴 义乌 慈溪 余姚 顺德 泉州 漳州 惠州 中山 江门 汕头 湛江 潍坊 临沂 淄博 台州 "
+          "金华 湖州 镇江 泰州 盐城 淮安 连云港 洛阳 宜昌 襄阳 芜湖 绵阳 桂林 三亚 海口 呼和浩特 乌鲁木齐 银川 西宁 "
+          "拉萨 秦皇岛 保定 唐山 廊坊 鞍山 九江 赣州 株洲 岳阳 柳州 "
           "香港 澳门 台北 新加坡 伦敦 利物浦 曼彻斯特 爱丁堡 纽约 波士顿 旧金山 悉尼 墨尔本 多伦多 温哥华 东京 远程").split()
+ORG_WORDS = re.compile(r"银行|分行|支行|公司|集团|大学|学院|学校|研究|中心|医院|协会|学会|竞赛|比赛|大赛|移动|电信|联通|"
+                       r"事务所|实验室|工作室|委员会|政府|科技|证券|基金|保险|学生会|社团|俱乐部")
+# "中国昆山" "美国北卡州达勒姆": a country, then the place
+COUNTRY_PLACE = re.compile(r"^(?:中国|美国|英国|澳大利亚|加拿大|日本|韩国|新加坡|德国|法国|荷兰|瑞士|新西兰|爱尔兰|意大利|"
+                           r"西班牙|瑞典|丹麦|芬兰|挪威|比利时|奥地利|马来西亚|泰国)[%s]{0,10}$" % "㐀-䶿一-鿿")
 CITIES_EN = ("Beijing|Shanghai|Tianjin|Chongqing|Guangzhou|Shenzhen|Hangzhou|Suzhou|Nanjing|Wuxi|Ningbo|Chengdu|Wuhan|"
              "Xi'an|Xian|Changsha|Xiamen|Qingdao|Dalian|Shenyang|Harbin|Jinan|Zhengzhou|Hefei|Fuzhou|Kunming|Hong Kong|"
              "Macau|Macao|Taipei|Singapore|London|Liverpool|Manchester|Edinburgh|New York|Boston|San Francisco|"
@@ -265,12 +384,14 @@ def _point(text):
 
 
 def is_city(text):
-    text = text.strip()
+    text = re.sub(r"\s*(?:（[^（）]{1,6}）|\([^()]{1,12}\))$", "", text.strip())  # "上海（远程）" "Shanghai (Remote)"
     if not text or len(text) > 24:
         return False
     if CITY_EN.match(text):
         return True
-    return bool(re.fullmatch(r"[%s]{2,12}" % CJK, text)) and any(city in text for city in CITIES)
+    if not re.fullmatch(r"[%s]{2,12}" % CJK, text) or ORG_WORDS.search(text):
+        return False  # "北京大学" "苏州银行" name a place but are not one
+    return any(city in text for city in CITIES) or bool(COUNTRY_PLACE.match(text) and re.search("[省市州县区岛]", text))
 
 
 # ---------------------------------------------------------------- section headings
@@ -296,8 +417,9 @@ HEADING_WORDS = {
               "honors,honours,awards,honors and awards,honours and awards,awards and honors,awards and honours,"
               "scholarships,achievements",
     "skills": "技能 专业技能 技能证书 技能特长 个人技能 技能与语言 语言能力 语言 证书 技能与证书 证书与技能 语言与技能 "
-              "计算机能力 | skills,technical skills,skills and languages,languages,language,certifications,"
-              "certificates,computer skills,skills and interests,skills and certifications",
+              "计算机能力 附加信息 其他信息 补充信息 | skills,technical skills,skills and languages,languages,language,"
+              "certifications,certificates,computer skills,skills and interests,skills and certifications,"
+              "additional information,additional,other information",
     "publications": "学术成果 论文发表 发表论文 科研成果 论文 发表 | publications,publications and presentations,"
                     "papers,presentations,conference presentations",
     "summary": "自我评价 个人评价 个人总结 个人简介 自我介绍 个人优势 | summary,profile,about me,personal statement,"
@@ -352,18 +474,27 @@ LABELS = (
                r"target (?:role|position|programme|program)"),
 )
 LABELED = re.compile(r"^\s*(?:(%s))\s*[:：]\s*(.*)$" % ")|(".join(pattern for _key, pattern in LABELS), re.I)
+# "Tel: … Email: … 目标岗位：…" on one line: a new label starts a new segment
+LABEL_INSIDE = re.compile(r"\s+(?=(?:%s)\s*[:：])" % "|".join(pattern for _key, pattern in LABELS), re.I)
 NAME_SAID = re.compile(r"(?:我叫|我是)([%s]{2,4})(?=[，,。；\s]|$)|(?:My name is|I am|I'm)\s+([A-Z][a-z]+(?: [A-Z][a-z]+){1,2})" % CJK)
 CONTACT_WORDS = re.compile(r"(?i)手机号?|电话|邮箱|联系方式|微信|e-?mail|tel|phone|mobile")
 NAME_ZH = re.compile(r"^[%s]{2,4}(?:·[%s]{1,6})?$" % (CJK, CJK))
 NAME_EN = re.compile(r"^[A-Z][a-zA-Z'’-]+(?: [A-Z][a-zA-Z'’-]+){1,3}$")
-NOT_NAME = re.compile(r"简历|履历|信息|大学|学院|university|college|school|resume|curriculum|experience|education", re.I)
+NOT_NAME = re.compile(r"姓名|简历|履历|信息|大学|学院|university|college|school|resume|curriculum|experience|education",
+                      re.I)
 INTENT_WORDS = re.compile(r"硕士|博士|研究生|实习|工程师|分析|经理|运营|设计|开发|产品|销售|市场|财务|会计|咨询|教师|助理|"
                           r"master|msc|\bma\b|phd|intern|engineer|analyst|manager|designer|developer|consultant|"
                           r"assistant|programme|program", re.I)
 
 
 def _segments(line):
-    return [part.strip() for part in re.split(r"\s*[|｜丨]\s*|\s{2,}", line.strip()) if part.strip()]
+    return [part.strip() for part in re.split(r"\s*[|｜丨]\s*|\s{2,}|\s+[•·]\s+", line.strip()) if part.strip()]
+
+
+def _label_parts(segment):
+    """A segment holding two or more labelled fields, split at each label; any other segment as it is."""
+    parts = [part for part in LABEL_INSIDE.split(segment) if part.strip()]
+    return parts if sum(1 for part in parts if LABELED.match(part)) >= 2 else [segment]
 
 
 def _labeled(segment):
@@ -386,7 +517,7 @@ def _contacts(lines, basics):
     """Fill the basics from contact lines anywhere in the text: (indexes of the lines used up, what else they said)."""
     used, extra = set(), []
     for index, line in enumerate(lines):
-        segments = _segments(line)
+        segments = [part for segment in _segments(line) for part in _label_parts(segment)]
         took, others = False, []
         for segment in segments:
             key, value = _labeled(segment)
@@ -456,7 +587,7 @@ def _find_name(lines, used, basics):
 # ====================================================================== parsing a whole CV
 
 ROLE_ZH = re.compile(r"实习生|实习|助理|助教|研究员|工程师|分析师|经理|主管|专员|顾问|组长|队长|队员|成员|负责人|主席|部长|干事|"
-                     r"会长|社长|班长|委员|志愿者|讲师|编辑|记者|设计师|运营|主理人|创始人|骨干|核心成员|毕业设计|毕业论文|"
+                     r"会长|社长|班长|委员|志愿者|讲师|编辑|记者|设计师|运营|主理人|创始人|骨干|核心成员|毕业设计|毕业论文|大使|"
                      r"研究助理|科研助理|独立完成")
 ROLE_EN = re.compile(r"\b(?:interns?|assistant|researcher|engineer|analyst|manager|associate|consultant|leader|lead|"
                      r"member|officer|president|chair|captain|volunteer|tutor|mentor|coordinator|representative|"
@@ -471,7 +602,8 @@ physics math mathematics statistics economics english language writing internati
 ORG_SUFFIX = re.compile(r"^((?:[^（()）]|[（(][^（()）]*[）)])+?(?:有限责任公司|有限公司|股份公司|公司|集团|银行|研究院|研究所|大学|学院|医院|中心|实验室|事务所|"
                         r"工作室|协会|学生会|委员会|课题组))(.+)$")
 SCHOOL_WORDS = re.compile(r"大学|学院|学校|中学|University|College|Institute|School|Academy|Polytechnic", re.I)
-DEGREE = re.compile(r"^(?:本科|学士|硕士|研究生|博士|专科|大专|交换生?|访问学生|双学位|辅修|"
+DEGREE = re.compile(r"^(?:(?:本科生?|学士|硕士(?:研究生)?|研究生|博士(?:研究生)?|专科生?|大专)(?:在读)?|交换生?|访问学生|"
+                    r"双学士学位|双学士|双学位|辅修|"
                     r"[理工文法医农管经教艺]学(?:学士|硕士|博士)|"
                     r"Bachelor(?:'s)?(?: of [A-Za-z ]+?)?|Master(?:'s)?(?: of [A-Za-z ]+?)?|B\.?Sc\.?|B\.?A\.?|B\.?Eng\.?|"
                     r"B\.?S\.?|M\.?Sc\.?|M\.?A\.?|M\.?Eng\.?|M\.?Phil\.?|MBA|Ph\.?D\.?|Exchange(?: Student| Programme)?|"
@@ -547,9 +679,13 @@ def parse(text, purpose):
             structured = key in ("campus", "intern", "project", "research") and any(
                 line.strip().startswith("• ") for line in body)
             items = _entry_lines(body) if structured else _items(body, wrapped=key == "publications")
-            sections[target] = _add_lines(sections[target], items)
+            overflow = []
+            sections[target] = _add_lines(sections[target], items, overflow)
+            unassigned.extend(_blocks(["• " + line for line in overflow], label))
         elif kind == "pairs":
-            sections[target] = _add_lines(sections[target], _skill_items(body, label))
+            overflow = []
+            sections[target] = _add_lines(sections[target], _skill_items(body, label), overflow)
+            unassigned.extend(_blocks(["• " + line for line in overflow], label))
         else:
             joiner = " " if _english(" ".join(body)) else ""
             sections[target] = (sections[target] + "\n" if sections[target] else "") + joiner.join(_items(body))
@@ -600,6 +736,8 @@ def _chunks(lines, used):
             inside_entries = chunks[-1][0] in ("research", "project", "intern", "campus", "education")
             if rest and inside_entries and label.lower() in GENERIC:
                 found = None  # "项目：…" inside an entry is a field of that entry
+            elif rest and key == chunks[-1][0]:
+                found = None  # "语言：英语流利" under 附加信息 is a line of that section, not a new one
         if found:
             key, label, rest = found
             first = []
@@ -711,9 +849,13 @@ def _items(body, wrapped=False):
     return items
 
 
-def _add_lines(existing, items):
+def _add_lines(existing, items, overflow=None):
+    """The section's lines with the new ones added; lines that no longer fit go to overflow when it is given."""
     lines = [line for line in str(existing or "").split("\n") if line.strip()] + [item for item in items if item]
-    return "\n".join(lines)[:fields.LONG_MAX]
+    kept = _fit(lines)
+    if overflow is not None:
+        overflow.extend(lines[len(kept):])
+    return "\n".join(kept)
 
 
 def _skill_items(body, label):
@@ -771,13 +913,20 @@ def parse_entries(body):
     bullets = any(kind == "bullet" for kind, _text, _date in rows)
     widest = max([_width(text) for index, (kind, text, _date) in enumerate(rows)
                   if kind != "blank" and index not in headers] or [0])
+    # bullet items still cut into page lines (a long plain line follows a bullet): a short line after a full one is
+    # the end of that item, not the name of the next entry
+    after = _after_items(rows, headers)
+    full = [index for index in after if rows[index - 1][0] == "bullet" and _width(rows[index - 1][1]) >= 0.97 * widest]
+    cut_lines = bullets and (any(not _title_like(rows[index][1]) for index in after) or len(full) >= 2)
     entries, rest = [], []
     current, header_lines, text_lines = None, [], []
 
     def finish():
         if current is not None:
             current.update(_header(header_lines))
-            current["text"] = "\n".join(text_lines)[:fields.LONG_MAX]
+            kept = _fit(text_lines)
+            current["text"] = "\n".join(kept)
+            rest.extend("• " + line for line in text_lines[len(kept):])  # too long for one entry: back to the student
             entries.append(current)
 
     after_header = False
@@ -786,9 +935,10 @@ def parse_entries(body):
         if kind == "blank":
             closed = bool(text_lines)
             continue
-        starts = index in headers or (
-            not headers and kind == "plain" and (
-                current is None or (bullets and text_lines) or (not bullets and closed)))
+        named = (kind == "plain" and bullets and bool(text_lines) and index not in headers
+                 and _names_entry(rows, index, text_lines[-1], widest, cut_lines, headers))
+        starts = index in headers or named or (
+            not headers and kind == "plain" and (current is None or (not bullets and closed)))
         if starts:
             if current is not None and after_header and not text_lines:
                 header_lines.append(text)  # a second header line (title above, date below)
@@ -828,6 +978,48 @@ def _sentence(text):
     return _width(text) > 30 or bool(re.search(r"[。！？.!?]$", text.strip()))
 
 
+def _title_like(text):
+    return not _sentence(text) and not re.search(r"[，。；;]", text)
+
+
+def _after_items(rows, headers):
+    """Plain rows right after a bullet item (before a blank line or an entry heading)."""
+    found, inside = [], False
+    for index, (kind, _text, _date) in enumerate(rows):
+        if kind == "blank" or index in headers:
+            inside = False
+        elif kind == "bullet":
+            inside = True
+        elif inside:
+            found.append(index)
+    return found
+
+
+def _names_entry(rows, index, previous, widest, cut_lines, headers):
+    """A plain line after bullet items that names the next entry (a project written without dates)."""
+    text = rows[index][1]
+    if not _title_like(text) or _continues(previous, _clean(text)):
+        return False
+    above = next((rows[number][1] for number in range(index - 1, -1, -1) if rows[number][0] != "blank"), "")
+    if cut_lines and _width(above) >= 0.9 * widest and not re.search(r"[。；！？.;!?]$", above):
+        return False  # the line above was cut by the page edge: this is its end
+    if not headers:
+        return True
+    following = next((number for number in range(index + 1, len(rows)) if rows[number][0] != "blank"), None)
+    return following is not None and (rows[following][0] == "bullet" or following in headers)
+
+
+def _fit(lines):
+    """The first lines that fit in one field."""
+    kept, size = [], 0
+    for line in lines:
+        size += len(line) + (1 if kept else 0)
+        if size > fields.LONG_MAX:
+            break
+        kept.append(line)
+    return kept
+
+
 def _empty_entry():
     return {key: "" for key in fields.ENTRY_FIELDS}
 
@@ -849,21 +1041,28 @@ def _header_rows(rows):
 
 
 def _role_line(text):
+    """The second line of an entry heading: a role ("学生大使 昆山"), or anything short that ends with a place
+    ("头衔，部门 广州")."""
     text = text.strip()
     if len(text) > 40 or re.search(r"[。；;.]$", text):
         return False
+    parts = _split_parts(text)
+    if len(parts) >= 2 and is_city(parts[-1]):
+        return True
     return bool(ROLE_ZH.search(text) if not _english(text) else ROLE_EN.search(text))
 
 
 def _split_parts(text):
     """Parts of a heading line: split at |, ·, tabs, two spaces, or a space between Chinese words; not inside brackets."""
     text = re.sub(r"\s+[—–-]{1,2}\s+", "  ", text)  # "Bank — Summer Analyst"
+    # a bracket left open ("公司全称（品牌名 06/2022") must not hold the rest of the line together
+    balanced = sum(text.count(char) for char in "（(【[") == sum(text.count(char) for char in "）)】]")
     parts, buffer, depth, index = [], [], 0, 0
     while index < len(text):
         char = text[index]
-        if char in "（(【[":
+        if balanced and char in "（(【[":
             depth += 1
-        elif char in "）)】]":
+        elif balanced and char in "）)】]":
             depth = max(0, depth - 1)
         if depth == 0 and char in "|｜丨·•":
             parts.append("".join(buffer))
@@ -1007,7 +1206,7 @@ def parse_education(body):
             continue
         line = _clean(text)
         label = ENTRY_LABEL.match(line)
-        if label and kind == "plain":
+        if label:  # also as a bullet: "• 专业：数据科学"
             key = next((name for (name, _pattern), group in zip(ENTRY_LABELS, label.groups()[:-1]) if group), None)
             value = label.groups()[-1].strip()
             if key == "title" and SCHOOL_WORDS.search(value):
@@ -1017,18 +1216,29 @@ def parse_education(body):
             if key in ("major", "degree", "date") and current is None:
                 current = _new_education(entries)
             if key == "major":
-                current["major"] = value
+                major, degree = value, ""
+                for match in BRACKET_DEGREE.finditer(value):  # "数据科学（本科）"
+                    if _degree(match.group(1)):
+                        major, degree = value.replace(match.group(0), "").strip(), _degree(match.group(1))
+                current["major"] = major
+                current["degree"] = current["degree"] or degree
                 continue
             if key == "degree":
-                current["degree"] = value
+                current["degree"] = _degree(value) or value
                 continue
             if key == "date":
                 found = find_dates(value)
                 current["start"], current["end"] = (found[0], found[1]) if found else (value, "")
                 continue
-        if current is not None and kind == "plain" and _grades(current, text, rest):
+        if current is not None and _grades(current, text, rest):
             continue
-        if current is not None and kind == "plain" and not current["degree"] and DEGREE_START.match(line):
+        named = DEGREE_NAMED.match(line)
+        if named and _degree(named.group(1)):  # "理学学士：环境科学（公共政策方向）"
+            current = current if current is not None else _new_education(entries)
+            current["degree"] = current["degree"] or _degree(named.group(1))
+            current["major"] = _join(current["major"], named.group(2), "；")
+            continue
+        if current is not None and not current["degree"] and DEGREE_START.match(line):
             _education_parts(current, line)
             continue
         if kind == "plain" and (date or SCHOOL_WORDS.search(line)) and (current is None or current["school"] or date):
@@ -1038,10 +1248,14 @@ def parse_education(body):
                 continue
             current = _new_education(entries)
             text_without, current["start"], current["end"] = _without_dates(line)
+            if not date:  # only the year of graduation: "2026（毕业年份）"
+                year = GRADUATION_YEAR.search(text_without)
+                if year:
+                    current["end"], text_without = year.group(1), text_without[:year.start()]
             _education_parts(current, text_without)
             continue
-        if current is not None and kind == "plain" and not current["degree"] and DEGREE.match(line.strip()):
-            current["degree"] = line.strip()
+        if current is not None and not current["degree"] and _degree(line):
+            current["degree"] = _degree(line)
             continue
         rest.append(line if kind == "plain" else "• " + line)
     return [entry for entry in entries if any(entry.values())], rest
@@ -1086,17 +1300,35 @@ def _join(existing, value, joiner):
     return existing + joiner + value if existing and value else existing or value
 
 
+BRACKET_DEGREE = re.compile(r"[（(]\s*([^（()）]{2,12}?)\s*[)）]")
+DEGREE_NAMED = re.compile(r"^([^:：]{2,30}?)\s*[:：]\s*(.+)$")
+GRADUATION_YEAR = re.compile(r"(?<![\d.])((?:19|20)\d{2})\s*(?:[（(]\s*(?:毕业年份|预计毕业|毕业|预计|expected|Expected)\s*[)）]|"
+                             r"届|年毕业)?\s*$")
+
+
+def _degree(text):
+    """The degree a short phrase names, as a CV writes it ("本科生" -> "本科"), or ""."""
+    text = str(text or "").strip().strip("（）()【】[] ")
+    if not DEGREE.match(text):
+        return ""
+    return re.sub(r"^(本科|专科)生$|^(硕士|博士)研究生$", lambda match: match.group(1) or match.group(2), text)
+
+
 def _education_parts(entry, text):
     gpa = GPA_IN.search(text)
     if gpa:
         entry["gpa"] = entry["gpa"] or gpa.group(1).strip()
         text = text.replace(gpa.group(0), "  ")
+    for match in BRACKET_DEGREE.finditer(text):  # "西交利物浦大学（本科生）"
+        if not entry["degree"] and _degree(match.group(1)):
+            entry["degree"] = _degree(match.group(1))
+            text = text.replace(match.group(0), "  ")
     for part in _split_parts(text):
         degree_in = DEGREE_IN.match(part)
         if degree_in and not entry["degree"]:
             entry["degree"], entry["major"] = degree_in.group(1), entry["major"] or degree_in.group(2).strip()
-        elif DEGREE.match(part) and not entry["degree"]:
-            entry["degree"] = part
+        elif _degree(part) and not entry["degree"]:
+            entry["degree"] = _degree(part)
         elif not entry["school"] and SCHOOL_WORDS.search(part):
             school, major = _split_school(part)
             entry["school"] = school
@@ -1112,10 +1344,18 @@ def _education_parts(entry, text):
 
 def _split_school(text):
     """'Xi'an Jiaotong-Liverpool University Computer Science' -> (school, the rest)."""
+    school, rest = _first_school(text)
+    second = re.match(r"^[，,、/&]\s*([^，,、/&]*?(?:大学|学院|University|College|Institute))(.*)$", rest)
+    if second:  # two schools of a joint degree: "昆山杜克大学，美国杜克大学"
+        school, rest = school + rest[:second.end(1)], second.group(2)
+    return school, rest.strip(" ,，·")
+
+
+def _first_school(text):
     for school in schools.SCHOOLS:
         for name in (school["en"], school["zh"]):
             if text.startswith(name):
-                return name, text[len(name):].strip(" ,，·")
+                return name, text[len(name):].strip(" ·")
     match = re.match(r"^(.*?(?:大学|学院)(?:（[^）]*）)?)(.*)$", text)
     if match and match.group(2).strip() and not _english(text):
         return match.group(1), match.group(2).strip()
