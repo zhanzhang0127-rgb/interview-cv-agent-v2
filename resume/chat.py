@@ -235,6 +235,10 @@ def ask(doc, step, before=""):
 
 
 def advance(doc, before=""):
+    detour = doc["chat"].get("detour")
+    if detour and doc["chat"]["step"] == detour["section"]:  # a section the student asked for: back to where they were
+        doc["chat"]["detour"] = None
+        return _resume(doc, detour["step"], detour["sub"], before)
     steps = plan(doc)
     current = doc["chat"]["step"]
     index = steps.index(current) + 1 if current in steps else 0
@@ -276,6 +280,14 @@ def reply(doc, payload):
 
 
 def _turn(doc, value, text, touched):
+    from . import chat_tools  # the tools for requests typed at any point
+
+    if doc["chat"].get("pending"):
+        return chat_tools.on_pending(doc, value, text, touched)
+    if value == "undo":
+        return chat_tools.undo(doc, touched)
+    if text and chat_tools.handle(doc, text, touched):
+        return
     step = doc["chat"]["step"]
     handler = {
         "school": _on_school, "lang": _on_lang, "template": _on_template, "name": _on_name, "gender": _on_gender,
@@ -713,10 +725,18 @@ def _finish_revise(doc, touched, before="改好了，预览已经更新。"):
     if old is not None and old.get("card", {}).get("state") == "revising":
         old["card"]["state"] = "saved" if before.startswith("好的") else "replaced"
         touched.add(old["id"])
-    step, sub = revise.get("step", "done"), revise.get("sub", "ask")
+    return _resume(doc, revise.get("step", "done"), revise.get("sub", "ask"), before)
+
+
+def _resume(doc, step, sub, before):
+    """Back to the question the conversation was at before a revision or a detour."""
+    chat = doc["chat"]
     if step in ENTRY_SECTIONS and sub == "more":
         chat["step"], chat["sub"], chat["draft"] = step, "more", None
         return _say(chat, before + "还有别的%s吗？" % _name_of(step), chips=[chip("还有", "more"), chip("没有了", "next")])
+    if step == "done":  # the CV was finished already: no need to say it all again
+        chat["step"], chat["sub"], chat["draft"] = "done", "ask", None
+        return _say(chat, before + "还有要改的，直接告诉我。", links=["pdf", "docx", "print"])
     ask(doc, step, before)
 
 

@@ -46,6 +46,7 @@ AI 润色要用 DeepSeek 的 Key：在页面右上角「AI 设置」里填，或
 - **没有经历时：** 学生说“没有”，先给一两个提示帮他想起来（课程大作业、比赛、社团、兼职……），还是没有再跳过这一栏。
 - **学校不在清单里：** 抬头用写着学校简称的圆形标记和中性的颜色，不会借用别的学校的校徽。
 - **没有 AI 的 Key 也能用：** 经历按原话记下。对话存在简历里，关掉再打开还能接着聊。
+- **随时直接提要求**（`resume/chat_tools.py`）：机器人有一套工具，比如“把实习的时间改成……”“删掉第二条获奖”“电话改成……”“我还想补一段项目”“把这些改成中文的”“换个蓝色的模板”“优化第一段科研经历”“下载 PDF”。改文字的先给卡片确认；换模板、跳转、下载直接做；删除和改基本信息直接做，可以撤销。常见说法用规则认，不需要 AI；认不出的交给 AI（`rules/chat_tools.md`），AI 只能从这些工具里挑一个。没有 Key 时提示去「AI 设置」填。整份翻译按 `rules/chat_translate.md`，翻完检查结构和数字。
 
 ## 数据放在哪
 
@@ -63,9 +64,10 @@ resume/store.py          保存简历、照片和设置
 resume/sample.py         模板预览用的虚构学生
 resume/importer.py       导入：读 PDF、Word、TXT、Markdown；在本机拆成栏目；放入没认出来的内容
 resume/chat.py           对话创建：问题脚本、每一步怎么理解回答、请 AI 整理经历、确认后写进简历
+resume/chat_tools.py     对话创建的工具：在对话里随时提要求（改内容、改语言、换模板、跳转、下载、优化）
 resume/review.py         优化：和样本逐项对照的评分
 resume/optimize.py       优化：按规则让 AI 改写一段经历，并检查改写
-resume/rules/            优化规则（求学：公共规则、授课型、研究型、输出格式）和样本统计；对话创建的两份规则（chat_entry.md、chat_summary.md）
+resume/rules/            优化规则（求学：公共规则、授课型、研究型、输出格式）和样本统计；对话创建的规则（chat_entry.md、chat_summary.md、chat_tools.md、chat_translate.md）
 resume/export.py         下载：打印用的页面、用 Edge 或 Chrome 生成 PDF、文件名
 resume/word.py           下载：按模板排的 Word 版（python-docx）
 templates/               首页、模板页、导入页、填写页、优化页、下载页、对话页（chat.html）、AI 设置、一页简历（cv/sheet.html）、打印页（cv/print.html）

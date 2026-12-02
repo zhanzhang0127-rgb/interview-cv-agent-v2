@@ -229,6 +229,22 @@ try {
   if (!after.on || after.on === (await js(`[...document.querySelectorAll("#chat-log .tpl-card")].find((c) => c.textContent.includes(${S(before.name)}))?.getAttribute("data-template")`))) note("the picker still marks the old template");
   await shot("10_前面的模板换了_对话不动");
 
+  // 10b. tools: requests typed at any time (V2-14)
+  await say("删掉实习", "已删掉");
+  await sleep(600);
+  if ((await preview()).includes("示例科技")) note("the deleted internship is still in the preview");
+  await tap("撤销", "已经恢复了");
+  await sleep(600);
+  if (!(await preview()).includes("示例科技")) note("撤销 did not bring the internship back");
+  await say("换个蓝色的模板", "已换成");
+  if (!(await js(`document.getElementById("tpl-name").textContent`)).includes("蓝")) note("the blue template was not chosen");
+  await say("电话改成 13900002222", "已改好");
+  await sleep(600);
+  if (!(await preview()).includes("13900002222")) note("the new phone is not in the preview");
+  await say("下载 PDF", "可以下载了");
+  log("10b. tools: delete + undo, blue template, phone, download all answered");
+  await shot("10b_用工具提要求");
+
   // 11. the conversation is still there after a reload
   const count = await js(`document.querySelectorAll("#chat-log .msg").length`);
   await send("Page.navigate", { url: BASE + cvPath });

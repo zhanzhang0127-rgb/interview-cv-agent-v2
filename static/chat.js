@@ -111,7 +111,7 @@
       if (meta) {
         box.appendChild(make("p", "meta", meta));
       }
-      box.appendChild(list(card.lines));
+      box.appendChild(list(card.lines, card.added));
     } else if (card.kind === "education") {
       box.appendChild(make("h4", "", card.school || "（学校）"));
       var detail = [[card.major, card.degree].filter(Boolean).join(" · "), card.date].filter(Boolean).join(" · ");
@@ -140,6 +140,9 @@
         foot.appendChild(edit);
       }
       box.appendChild(foot);
+    } else if (card.state === "applied") {
+      foot.appendChild(make("span", "ok", "已写进简历"));
+      box.appendChild(foot);
     } else if (card.state === "dropped") {
       foot.appendChild(make("span", "", "没有写进简历"));
       box.appendChild(foot);
@@ -153,10 +156,14 @@
     return box;
   }
 
-  function list(lines) {
+  function list(lines, added) {
     var ul = make("ul");
-    (lines || []).forEach(function (line) {
-      ul.appendChild(make("li", "", line));
+    (lines || []).forEach(function (line, index) {
+      var item = make("li", "", line);
+      if (added && added.indexOf(index) >= 0) {
+        item.appendChild(make("span", "tag-ai tag-added", "AI 补充"));
+      }
+      ul.appendChild(item);
     });
     return ul;
   }
