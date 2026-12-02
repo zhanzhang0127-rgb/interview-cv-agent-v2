@@ -6,7 +6,8 @@ What it copies from a real Word CV that did not import well (2026-12-01):
 - projects without dates: a bold name line, then bullets that wrap onto two or three lines;
 - bullets from a symbol font (Wingdings), with a hanging indent.
 
-Turn it into word_style_zh.pdf with Word (File > Save as PDF), or on Windows:
+Turn it into word_style_zh.pdf with Word or WPS (save as PDF), or on Windows through the Word.Application interface
+(the PDF in this folder was exported by WPS 文字, which answers to that name):
     python tests/fixtures/make_word_style.py --pdf
 Every name, number and detail here is made up.
 """
@@ -129,7 +130,8 @@ def make_docx():
 
 
 def make_pdf():
-    """Word exports the PDF (one Word process for this one file; Word 2007 may fail while closing, after saving)."""
+    """Word.Application (Word, or WPS) exports the PDF; one process for this one file. It may fail while closing,
+    after the PDF is saved, so the file is checked instead of the exit code."""
     script = ("$w = New-Object -ComObject Word.Application; $w.Visible = $false; "
               "$d = $w.Documents.Open('%s'); $d.ExportAsFixedFormat('%s', 17); "
               "try { $d.Close(0) } catch {}; try { $w.Quit() } catch {}" % (DOCX, PDF))
