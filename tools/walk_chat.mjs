@@ -212,14 +212,30 @@ try {
   if (!(await preview()).includes("2025.06")) note("the changed dates are not in the preview");
   await shot("09_改这段");
 
-  // 10. the conversation is still there after a reload
+  // 10. another template from the picker further up: only the preview changes; the conversation does not jump
+  const before = await js(`(() => { const log = document.getElementById("chat-log");
+    log.querySelector(".msg .tpl-pick").scrollIntoView({ block: "start" });
+    return { top: log.scrollTop, count: log.querySelectorAll(".msg").length, name: document.getElementById("tpl-name").textContent }; })()`);
+  await js(`document.querySelector("#chat-log .msg .tpl-pick .tpl-card:not(.on)").click()`);
+  await until(`${idle} && document.getElementById("tpl-name").textContent !== ${S(before.name)}`, "the new template in the preview");
+  await sleep(800);
+  const after = await js(`(() => { const log = document.getElementById("chat-log");
+    return { top: log.scrollTop, count: log.querySelectorAll(".msg").length, on: log.querySelector(".tpl-pick .tpl-card.on")?.getAttribute("data-template") }; })()`);
+  log("10. template changed from an earlier message:", before.name, "→", await js(`document.getElementById("tpl-name").textContent`),
+    "| scroll", before.top, "→", after.top, "| messages", before.count, "→", after.count);
+  if (Math.abs(after.top - before.top) > 4) note("the conversation jumped when a template was picked further up");
+  if (after.count !== before.count) note("picking a template further up added messages to the conversation");
+  if (!after.on || after.on === (await js(`[...document.querySelectorAll("#chat-log .tpl-card")].find((c) => c.textContent.includes(${S(before.name)}))?.getAttribute("data-template")`))) note("the picker still marks the old template");
+  await shot("10_前面的模板换了_对话不动");
+
+  // 11. the conversation is still there after a reload
   const count = await js(`document.querySelectorAll("#chat-log .msg").length`);
   await send("Page.navigate", { url: BASE + cvPath });
   await until(`document.querySelectorAll("#chat-log .msg").length === ${count}`, "the same conversation after reloading");
-  log("10. after reload:", count, "messages");
+  log("11. after reload:", count, "messages");
 
-  // 11. narrow windows
-  for (const [width, height, name] of [[870, 900, "10_870宽"], [390, 844, "11_手机宽度_对话"]]) {
+  // 12. narrow windows
+  for (const [width, height, name] of [[870, 900, "11_870宽"], [390, 844, "12_手机宽度_对话"]]) {
     await size(width, height);
     await send("Page.navigate", { url: BASE + cvPath });
     await until(`document.querySelectorAll("#chat-log .msg").length > 0`, name);
@@ -229,10 +245,10 @@ try {
   await js(`document.getElementById("preview-toggle").click()`);
   await until(`document.body.classList.contains("show-preview")`, "the preview on a phone");
   await sleep(900);
-  await shot("12_手机宽度_预览");
+  await shot("13_手机宽度_预览");
   await size(1600, 1000);
 
-  // 12. a study CV for a school that is not in the list
+  // 13. a study CV for a school that is not in the list
   await send("Page.navigate", { url: BASE + "/chat" });
   await until(`!!document.querySelector("#chat-log .chip")`, "a new conversation");
   await tap("留学申请", "哪所大学");
@@ -244,8 +260,8 @@ try {
   const logo = await js(`!!document.getElementById("preview-frame").contentDocument.querySelector("img[src*='schools/']")`);
   if (logo) note("a listed school's logo shows for 苏州大学");
   if (!sheet.includes("苏州大学")) note("the study preview does not name 苏州大学");
-  log("12. study CV for 苏州大学: logo shown =", logo);
-  await shot("13_留学_名单外的学校");
+  log("13. study CV for 苏州大学: logo shown =", logo);
+  await shot("14_留学_名单外的学校");
 } catch (error) {
   note(String(error.message || error));
 } finally {

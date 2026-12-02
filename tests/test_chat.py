@@ -205,9 +205,12 @@ def test_the_template_can_change_at_any_time(client):
     answer = client.post("/cv/%s/chat" % cv_id, json={"action": "template", "value": "j03"}).get_json()
     assert answer["state"]["template"] == "j03" and "姓名" in last_bot(answer)["text"]
     say(client, cv_id, "王小明")
+    count = len(store.load_cv(cv_id)["chat"]["messages"])
     answer = client.post("/cv/%s/chat" % cv_id, json={"action": "template", "value": "j05"}).get_json()
-    assert "写好的内容都在" in last_bot(answer)["text"] and store.load_cv(cv_id)["basics"]["name"] == "王小明"
-    assert store.load_cv(cv_id)["chat"]["step"] == "gender"
+    # later in the conversation a new template only changes the preview: no new messages, the conversation stays put
+    assert answer["messages"] == [] and answer["state"]["template"] == "j05"
+    doc = store.load_cv(cv_id)
+    assert len(doc["chat"]["messages"]) == count and doc["chat"]["step"] == "gender" and doc["basics"]["name"] == "王小明"
 
 
 def test_photo_and_the_page_coming_back(client):

@@ -208,7 +208,11 @@
       card.appendChild(make("span", "tpl-name", item.name));
       card.addEventListener("click", function () {
         closeOverlay();
-        post({ action: "template", value: item.id }, "用「" + item.name + "」");
+        if (state.step === "template") {
+          post({ action: "template", value: item.id }, "用「" + item.name + "」"); // the answer to 选一个模板
+        } else {
+          switchTemplate(item.id);
+        }
       });
       grid.appendChild(card);
     });
@@ -245,6 +249,45 @@
 
   function closeOverlay() {
     overlay.hidden = true;
+  }
+
+  function markTemplate() {
+    document.querySelectorAll(".tpl-card").forEach(function (card) {
+      card.classList.toggle("on", card.getAttribute("data-template") === state.template);
+    });
+  }
+
+  function switchTemplate(id) {
+    // another template from an earlier message or from 换模板: only the preview changes; the conversation stays where it is
+    if (busy || !cvId || id === state.template) {
+      return;
+    }
+    setBusy(true);
+    fetch(urls.reply, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "template", value: id })
+    })
+      .then(function (response) {
+        return response.json();
+      })
+      .then(function (result) {
+        if (!result.ok) {
+          showError(result.error || "出了点问题，请再试一次。");
+          return;
+        }
+        state = result.state || state;
+        (result.messages || []).forEach(put);
+        refreshChips();
+        markTemplate();
+        showPreview();
+      })
+      .catch(function () {
+        showError("连接失败，请再试一次。");
+      })
+      .then(function () {
+        setBusy(false);
+      });
   }
 
   byId("change-tpl").addEventListener("click", openOverlay);
@@ -338,6 +381,7 @@
           (result.changed || []).forEach(put);
           render(result.messages || [], false);
         }
+        markTemplate();
         showPreview();
       })
       .catch(function () {

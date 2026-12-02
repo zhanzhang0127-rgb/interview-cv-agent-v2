@@ -327,11 +327,10 @@ def _choose_template(doc, value, touched):
         _say(chat, "没找到这个模板，换一个试试。")
         return
     doc["template"] = template["id"]
-    _me(chat, "用「%s」" % template["name"])
-    if chat["step"] == "template":
+    if chat["step"] == "template":  # the answer to “选一个模板”: the conversation goes on
+        _me(chat, "用「%s」" % template["name"])
         advance(doc, "已换成「%s」。" % template["name"])
-    else:
-        _say(chat, "已换成「%s」，写好的内容都在。" % template["name"])
+    # at any other point the new template shows in the preview only; the conversation stays where it is
 
 
 def _on_template(doc, value, text, touched):
