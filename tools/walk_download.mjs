@@ -142,8 +142,8 @@ try {
   const ways = await js(`[...document.querySelectorAll(".way strong")].map((s) => s.textContent)`);
   log("1. home:", ways.join(" / "));
   if (ways[0] !== "新建简历") note("新建简历 is not the first way in");
-  if ((await js(`document.querySelectorAll(".way.ready").length`)) !== 2) note("not exactly two ways in work (新建、导入)");
-  if ((await js(`document.querySelectorAll(".way-soon").length`)) !== 1) note("对话创建 is not marked 即将上线");
+  if ((await js(`document.querySelectorAll(".way.ready").length`)) !== 3) note("not all three ways in work (新建、导入、对话)");
+  if (await js(`!!document.querySelector(".way-soon, .hero-sub")`)) note("a 即将上线 mark or the small print is still on the home page");
   if (!(await noSideScroll())) note("the home page scrolls sideways at 1888 wide");
   if (!(await js(`document.documentElement.scrollHeight <= window.innerHeight + 1`))) note("the home page does not fit one screen at 1888×912");
   await shot("01_首页");

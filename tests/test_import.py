@@ -172,7 +172,7 @@ def test_pdf_letter_spacing_and_odd_spaces_are_evened_out():
 def test_a_chinese_cv_is_split_into_the_new_templates_sections():
     result = importer.parse(importer.tidy(ZH_CV), "job")
     assert result["basics"] == {"name": "陈思远", "intent": "数据分析实习生", "phone": "138-0000-0000",
-                                "email": "chensiyuan@example.com", "city": "苏州"}
+                                "email": "chensiyuan@example.com", "city": "苏州", "gender": "", "age": ""}
     sections = result["sections"]
     assert sections["education"] == [{"school": "西交利物浦大学", "major": "信息管理与信息系统", "degree": "本科",
                                       "start": "2022.09", "end": "2026.06", "gpa": "3.6/4.0，专业排名：前 20%",

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>对话创建 · 简历助手</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}?v={{ asset_version }}">
+</head>
+<body class="chat-page">
+<header class="topbar">
+  <a class="brand" href="{{ url_for('home') }}"><span class="brand-mark" aria-hidden="true"></span>简历助手</a>
+  <nav class="topbar-links">
+    <button type="button" class="topbar-link preview-toggle" id="preview-toggle" aria-controls="chat-preview">预览</button>
+    <a class="topbar-link" href="{{ url_for('chat_new') }}">新对话</a>
+    <a class="topbar-link" href="{{ data.settings }}">AI 设置</a>
+  </nav>
+</header>
+
+<main class="chat-wrap">
+  <section class="chat-panel" aria-label="对话">
+    <div class="chat-log" id="chat-log" role="log" aria-live="polite"></div>
+    <form class="chat-input" id="chat-form" autocomplete="off">
+      <textarea id="chat-text" rows="1" placeholder="输入你的回答" aria-label="输入你的回答"></textarea>
+      <button type="submit" class="btn primary" id="chat-send">发送</button>
+    </form>
+    <input type="file" id="chat-photo" accept="image/png,image/jpeg,image/webp" hidden>
+  </section>
+
+  <section class="preview-panel chat-preview" id="chat-preview" aria-label="简历预览">
+    <div class="preview-head">
+      <strong id="tpl-name">简历预览</strong>
+      <div class="preview-actions" id="preview-actions" hidden>
+        <button type="button" class="link-btn" id="change-tpl">换模板</button>
+        <a class="btn small ghost" id="dl-pdf" href="#">下载 PDF</a>
+        <a class="btn small ghost" id="dl-docx" href="#">下载 Word</a>
+        <a class="btn small ghost" id="dl-print" href="#" target="_blank" rel="noopener">打印</a>
+      </div>
+    </div>
+    <div class="preview-box" id="preview-box">
+      <iframe id="preview-frame" title="简历预览" tabindex="-1" hidden></iframe>
+      <div class="preview-blank" id="preview-blank" aria-hidden="true"></div>
+    </div>
+  </section>
+
+</main>
+
+<div class="tpl-overlay" id="tpl-overlay" hidden>
+  <div class="tpl-sheet" role="dialog" aria-modal="true" aria-labelledby="tpl-title">
+    <div class="tpl-sheet-head">
+      <h2 id="tpl-title">选择模板</h2>
+      <button type="button" class="btn small ghost" id="tpl-close">关闭</button>
+    </div>
+    <div class="tpl-pick all" id="tpl-all"></div>
+  </div>
+</div>
+
+<script id="chat-data" type="application/json">{{ data | tojson }}</script>
+<script src="{{ url_for('static', filename='chat.js') }}?v={{ asset_version }}"></script>
+</body>
+</html>

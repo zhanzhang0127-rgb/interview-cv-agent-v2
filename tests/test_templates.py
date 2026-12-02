@@ -50,16 +50,18 @@ def test_home_has_three_ways_in_named_like_a_product(client):
         assert title in page
     for old in ("我已经有简历", "我还没有简历", "现在直接创建", "即将推出"):  # V2-11: product names, not "I have…"
         assert old not in page
-    assert page.count('class="way ready') == 2  # 新建 and 导入 work; 对话创建 comes later
+    assert page.count('class="way ready') == 3  # V2-13: 对话创建 works too
     assert page.index("新建简历") < page.index("导入简历") < page.index("对话创建")
-    assert page.count("即将上线") == 1
+    assert "即将上线" not in page
     assert 'class="way ready primary" role="listitem" href="/templates"' in page
     assert 'class="way ready" role="listitem" href="/templates?flow=import"' in page
+    assert 'class="way ready" role="listitem" href="/chat"' in page
 
 
 def test_home_shows_real_templates_and_no_explanations(client):
     page = client.get("/").get_data(as_text=True)
-    assert "简历制作与优化" in page and "79 份" in page and 'class="topnav"' in page
+    assert "简历制作与优化" in page and 'class="topnav"' in page
+    assert "hero-sub" not in page and "79 份" not in page  # V2-13: no line of small print under the headline
     assert page.count('class="paper paper-') == 3
     for template_id in ("j01", "s04", "s05"):
         assert "/preview/%s?thumb=1&amp;" % template_id in page

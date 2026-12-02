@@ -461,7 +461,8 @@ def _heading_key(label):
 
 NOISE = re.compile(r"^(?:个人简历|求职简历|简历|履历|resume|résumé|cv|curriculum vitae|第\s*\d+\s*页(?:\s*/?\s*共\s*\d+\s*页)?|"
                    r"page\s*\d+(?:\s*of\s*\d+)?|\d+\s*/\s*\d+|-\s*\d+\s*-)$", re.I)
-EMPTY_LABEL = re.compile(r"^(?:姓名|申请方向|求职意向|电话|手机|邮箱|城市|地址|name|phone|email|e-mail|city|address)\s*[:：]?$", re.I)
+EMPTY_LABEL = re.compile(r"^(?:姓名|申请方向|求职意向|电话|手机|邮箱|城市|地址|性别|年龄|name|phone|email|e-mail|city|address)\s*[:：]?$",
+                         re.I)
 
 # ---------------------------------------------------------------- basics
 
@@ -472,6 +473,8 @@ LABELS = (
     ("city", r"现居城市|现居地|现居|所在城市|所在地|居住地|城市|地址|location|city|address"),
     ("intent", r"求职意向|意向岗位|应聘职位|应聘岗位|申请方向|申请专业|目标岗位|求职目标|objective|applying for|"
                r"target (?:role|position|programme|program)"),
+    ("gender", r"性别|gender"),
+    ("age", r"年龄|出生年月|出生日期|age"),
 )
 LABELED = re.compile(r"^\s*(?:(%s))\s*[:：]\s*(.*)$" % ")|(".join(pattern for _key, pattern in LABELS), re.I)
 # "Tel: … Email: … 目标岗位：…" on one line: a new label starts a new segment

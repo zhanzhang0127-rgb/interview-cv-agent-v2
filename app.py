@@ -1,9 +1,9 @@
 """简历助手新版（V2）。
 
-首页有三个开始方式；现在能用的是「现在直接创建」：
-1. 选模板：先选用途（求职或求学），再看这个用途的 10 套模板，点开看整页预览，点「用这套模板」；
-2. 填写：左边一步一步填，右边实时显示选好的模板；写好的经历可以让 AI 润色；
-3. 下载：下载 PDF 或 Word，或者直接打印。
+首页有三个开始方式：
+- 新建简历：选模板 → 一步一步填写（右边实时预览，AI 润色）→ 优化 → 下载；
+- 导入简历：选模板 → 导入已有的简历或文字 → 核对、优化 → 下载；
+- 对话创建：一个页面里一问一答，边聊边写，右边实时预览，聊完直接下载或打印。
 运行：python app.py，然后打开 http://127.0.0.1:5056
 """
 
@@ -13,9 +13,9 @@ from urllib.parse import urlencode
 
 from flask import Flask, abort, jsonify, redirect, render_template, request, send_file, url_for
 
-from resume import ai, catalog, export, fields, importer, optimize, review, schools, store, word
+from resume import ai, catalog, chat, export, fields, importer, optimize, review, schools, store, word
 
-ASSET_VERSION = "v2-11"
+ASSET_VERSION = "v2-13"
 DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 # Three real templates on the home page (the made-up student; the same pages the gallery shows).
 SHOWCASE = (
@@ -57,7 +57,10 @@ def create_app():
                 "photo": doc["photo"], "cv": doc["id"], "flow": doc.get("flow", "create")}
 
     def step_two(doc):
-        """Where step 2 is for this CV: the import page until something was imported, then the fill-in page."""
+        """Where step 2 is for this CV: the conversation for 对话创建, the import page until something was imported,
+        then the fill-in page."""
+        if doc.get("flow") == "chat" and doc.get("chat"):
+            return url_for("chat_page", cv_id=doc["id"])
         if doc.get("flow") == "import" and not doc.get("import"):
             return url_for("import_page", cv_id=doc["id"])
         return url_for("edit", cv_id=doc["id"])
@@ -106,7 +109,8 @@ def create_app():
              "href": url_for("gallery")},
             {"id": "import", "title": "导入简历", "desc": "上传 PDF、Word 或 TXT，换上新模板再优化", "ready": True,
              "href": url_for("gallery") + "?flow=import"},
-            {"id": "chat", "title": "对话创建", "desc": "回答几个问题，整理出你的经历", "ready": False, "href": ""},
+            {"id": "chat", "title": "对话创建", "desc": "一问一答，边聊边写好简历", "ready": True,
+             "href": url_for("chat_new")},
         ], showcase=[url_for("preview", template_id=template_id) + "?thumb=1&" + query
                      for template_id, query in SHOWCASE])
 
@@ -230,6 +234,65 @@ def create_app():
         if not path:
             abort(404)
         return send_file(path, max_age=0)
+
+    # ------------------------------------------------------------------ 对话创建: one page, a conversation and the CV beside it
+
+    def chat_urls(cv_id):
+        return {
+            "reply": url_for("chat_reply", cv_id=cv_id),
+            "sheet": url_for("sheet", cv_id=cv_id),
+            "photo": url_for("upload_photo", cv_id=cv_id),
+            "pdf": url_for("export_pdf", cv_id=cv_id),
+            "docx": url_for("export_docx", cv_id=cv_id),
+            "print": url_for("print_view", cv_id=cv_id),
+            "page": url_for("chat_page", cv_id=cv_id),
+        }
+
+    def chat_data(doc):
+        common = {"begin": url_for("chat_begin"), "preview": url_for("preview", template_id="__ID__"),
+                  "settings": url_for("settings"), "hasKey": chat.has_ai()}
+        if doc is None:
+            return dict(common, cv="", messages=chat.opening(), state=None, urls={})
+        return dict(common, cv=doc["id"], messages=doc["chat"]["messages"], state=chat.state(doc),
+                    urls=chat_urls(doc["id"]))
+
+    @app.get("/chat")
+    def chat_new():
+        """A new conversation; nothing is saved until the student says what the CV is for."""
+        return render_template("chat.html", data=chat_data(None))
+
+    @app.post("/chat")
+    def chat_begin():
+        payload = request.get_json(silent=True) or {}
+        value = str(payload.get("value") or "")
+        text = str(payload.get("text") or "").strip()[:200]
+        purpose = chat.read_purpose(value, text)
+        said = str(payload.get("label") or "").strip()[:40] or text
+        if not purpose:
+            return jsonify(ok=True, cv="", messages=[
+                {"id": 2, "role": "me", "text": said},
+                {"id": 3, "role": "bot", "text": "点下面的按钮选一个就行：求职，还是留学申请？",
+                 "chips": [chat.chip("求职", "job"), chat.chip("留学申请", "study")]}])
+        doc = chat.begin(purpose, said or ("留学申请" if purpose == "study" else "求职"))
+        store.save_cv(doc)
+        return jsonify(ok=True, cv=doc["id"], messages=doc["chat"]["messages"], state=chat.state(doc),
+                       urls=chat_urls(doc["id"]))
+
+    @app.get("/cv/<cv_id>/chat")
+    def chat_page(cv_id):
+        doc = load_or_404(cv_id)
+        if not doc.get("chat"):
+            return redirect(step_two(doc))
+        return render_template("chat.html", data=chat_data(doc))
+
+    @app.post("/cv/<cv_id>/chat")
+    def chat_reply(cv_id):
+        doc = load_or_404(cv_id)
+        if not doc.get("chat"):
+            return jsonify(ok=False, error="这份简历不是用对话创建的。"), 400
+        new, changed = chat.reply(doc, request.get_json(silent=True))
+        store.save_cv(doc)
+        return jsonify(ok=True, messages=new, changed=changed, state=chat.state(doc))
 
     # ------------------------------------------------------------------ step 2 of 导入简历: import a file or text
 

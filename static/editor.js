@@ -273,7 +273,7 @@
       ["phone", "电话", "例：138-0000-0000"],
       ["email", "邮箱", "例：name@example.com"],
       ["city", "城市", "例：苏州"]
-    ].forEach(function (item) {
+    ].concat(study ? [] : [["gender", "性别", "可不填"], ["age", "年龄", "例：22"]]).forEach(function (item) {
       grid.appendChild(field(item[1], basics[item[0]], item[2], function (value) {
         basics[item[0]] = value;
       }, { type: item[0] === "email" ? "email" : "text" }).wrap);
@@ -485,7 +485,7 @@
 
   function countLabel(step) {
     if (step.kind === "basics") {
-      var filled = ["name", "intent", "phone", "email", "city"].filter(function (key) {
+      var filled = ["name", "intent", "phone", "email", "city"].concat(study ? [] : ["gender", "age"]).filter(function (key) {
         return String(doc.basics[key] || "").trim() !== "";
       }).length;
       return filled ? "已填 " + filled + " 项" : "未识别";

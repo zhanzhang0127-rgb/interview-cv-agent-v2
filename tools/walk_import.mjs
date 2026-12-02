@@ -121,7 +121,7 @@ try {
   const ways = await js(`[...document.querySelectorAll(".way strong")].map((s) => s.textContent)`);
   log("1. ways in:", ways.join(" / "), "| title:", await js(`document.getElementById("hero-title").innerText.replace(/\\n/g, "")`));
   if (ways.join() !== "新建简历,导入简历,对话创建") note("the ways in are not 新建简历 / 导入简历 / 对话创建");
-  if ((await js(`document.querySelectorAll(".way.ready").length`)) !== 2) note("not exactly two ways in work");
+  if ((await js(`document.querySelectorAll(".way.ready").length`)) !== 3) note("not all three ways in work");
   if (!(await noSideScroll())) note("the home page scrolls sideways");
   await shot("01_首页");
 

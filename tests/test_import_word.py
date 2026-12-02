@@ -73,7 +73,7 @@ def test_one_line_with_several_contact_details():
            "问卷平台\n• 设计表单，收集用户的地址：省、市、区三级\n• 统计 300 份问卷"
     result = importer.parse(importer.tidy(text), "job")
     assert result["basics"] == {"name": "王芳", "phone": "+86 13800000000", "email": "wangfang@example.com",
-                                "intent": "数据分析师、产品经理", "city": ""}
+                                "intent": "数据分析师、产品经理", "city": "", "gender": "", "age": ""}
     assert "地址：省、市、区三级" in result["sections"]["project"][0]["text"]  # one label inside a bullet stays put
 
 

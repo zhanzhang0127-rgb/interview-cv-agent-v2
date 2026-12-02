@@ -15,7 +15,7 @@ from . import schools, store
 
 ENTRY_FIELDS = ("title", "role", "start", "end", "place", "text")
 EDU_FIELDS = ("school", "major", "degree", "start", "end", "gpa", "courses")
-BASIC_FIELDS = ("name", "intent", "phone", "email", "city")
+BASIC_FIELDS = ("name", "intent", "phone", "email", "city", "gender", "age")  # 性别、年龄只用在求职简历
 SHORT_MAX = 120
 LONG_MAX = 3000
 ENTRIES_MAX = 12
@@ -178,6 +178,11 @@ def to_view(doc):
     else:
         prefix = "申请方向：" if purpose == "study" else "求职意向："
     phone, email, city = (basics.get(key, "").strip() for key in ("phone", "email", "city"))
+    gender = age = ""
+    if purpose == "job":  # a study CV for applying abroad leaves these out
+        gender = str(basics.get("gender", "")).strip()
+        age = str(basics.get("age", "")).strip()
+        age = age + "岁" if age.isdigit() else age
     view = {
         "name": basics.get("name", "").strip() or ("Your Name" if english else "你的名字"),
         "name_given": basics.get("name", "").strip(),
@@ -187,7 +192,7 @@ def to_view(doc):
         "email": email,
         "city": city,
         "major": "",
-        "contacts": [item for item in (phone, email, city) if item],
+        "contacts": [item for item in (gender, age, phone, email, city) if item],
         "sections": [],
     }
     for section in SECTIONS[purpose]:
