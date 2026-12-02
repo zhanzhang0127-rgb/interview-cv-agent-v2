@@ -123,6 +123,7 @@ try {
   await js(`[...document.querySelectorAll(".way.ready")].find((a) => a.textContent.includes("对话创建")).click()`);
   await until(`location.pathname === "/chat" && !!document.querySelector("#chat-log .chip")`, "the conversation page");
   log("1. conversation opens:", await js(lastBot));
+  if ((await js(`document.querySelector(".chat-head .back")?.getAttribute("href")`)) !== "/") note("the conversation page has no way back to the home page");
   await shot("02_对话开始");
 
   // 2. 求职 → the CV is saved now; templates are chosen inside the conversation

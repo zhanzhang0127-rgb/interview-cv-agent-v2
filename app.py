@@ -15,7 +15,7 @@ from flask import Flask, abort, jsonify, redirect, render_template, request, sen
 
 from resume import ai, catalog, chat, export, fields, importer, optimize, review, schools, store, word
 
-ASSET_VERSION = "v2-13b"  # changed with the scripts, so the browser does not keep an old copy
+ASSET_VERSION = "v2-13c"  # changed with the scripts, so the browser does not keep an old copy
 DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 # Three real templates on the home page (the made-up student; the same pages the gallery shows).
 SHOWCASE = (

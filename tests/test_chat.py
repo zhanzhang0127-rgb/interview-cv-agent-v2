@@ -42,6 +42,7 @@ def test_home_opens_the_conversation_and_has_no_small_print(client, tmp_path):
     assert 'href="/chat"' in home and "即将上线" not in home and "hero-sub" not in home
     page = client.get("/chat").get_data(as_text=True)
     assert 'id="chat-log"' in page and 'id="preview-frame"' in page and "下载 PDF" in page
+    assert '<a class="back" href="/">← 返回首页</a>' in page  # the way back, like the other pages
     data = json.loads(re.search(r'<script id="chat-data" type="application/json">(.*?)</script>', page, re.S).group(1))
     assert data["cv"] == "" and data["messages"][0]["chips"] == [{"label": "求职", "value": "job"},
                                                                 {"label": "留学申请", "value": "study"}]
