@@ -58,6 +58,16 @@ def test_common_requests_work_without_a_key(client):
     assert "AI 设置" in last_bot(say(client, cv_id, "帮我把简历整体写得更好一点"))["text"]  # needs the AI
 
 
+def test_a_part_without_a_name_is_called_by_its_role_or_its_place(client):
+    cv_id = finished()
+    doc = store.load_cv(cv_id)
+    doc["sections"]["intern"][1].update(title="", role="")
+    doc["sections"]["intern"][0]["title"] = ""
+    store.save_cv(doc)
+    assert "已删掉实习经历的第二段。" in last_bot(say(client, cv_id, "删掉第二段实习"))["text"]
+    assert "已删掉「数据分析实习生」。" in last_bot(say(client, cv_id, "删掉第一段实习"))["text"]
+
+
 def test_changing_a_written_part_and_adding_one_come_back_to_where_the_student_was(client):
     cv_id = finished()
     answer = say(client, cv_id, "把第一段实习的时间改成 2024.06-2024.08")

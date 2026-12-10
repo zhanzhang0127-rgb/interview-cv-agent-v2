@@ -273,12 +273,16 @@ def _items(doc, key):
     return [line for line in str(doc["sections"].get(key) or "").split("\n") if line.strip()]
 
 
+NUMBERS = "一二三四五六七八九十"
+
+
 def _name(doc, key, index):
-    rows = _rows(doc, key)
-    if 0 <= (index if index is not None else -1) < len(rows):
-        entry = rows[index]
-        return str(entry.get("title") or entry.get("school") or "").strip() or "这一段"
-    return "这一段"
+    """How a reply names an entry: its name, else its role, else its place, like “实习经历的第二段”."""
+    entry = _rows(doc, key)[index]
+    name = str(entry.get("title") or entry.get("school") or entry.get("role") or "").strip()
+    if name:
+        return "「%s」" % name
+    return "%s的第%s段" % (_sections(doc)[key]["title"], NUMBERS[index] if index < len(NUMBERS) else index + 1)
 
 
 def _busy(doc):
@@ -377,11 +381,10 @@ def delete(doc, section, index, line):
             return _done(doc, "是第几段？比如“删掉第二段%s”。" % title.replace("经历", ""))
         if not 0 <= index < len(rows):
             return _done(doc, "%s里没有这一段。" % title)
-        name = _name(doc, section, index)
+        what = _name(doc, section, index)
         rows.pop(index)
         if section == "education" and not rows:
             rows.append(fields.empty_entry("education"))
-        what = "「%s」" % name
     elif kind in ("lines", "pairs"):
         items = _items(doc, section)
         if line is None and len(items) == 1:
